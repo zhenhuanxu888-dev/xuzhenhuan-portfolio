@@ -1,103 +1,359 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101713">
-  <meta name="description" content="徐祯焕的个人作品集：AI 产品、交互设计与数字媒体创作。查看蓝耘天衍、蓝耘星河、开化寻踪与可操作原型。">
-  <title>徐祯焕｜AI 产品与数字体验</title>
-  <link rel="icon" href="assets/favicon.svg">
-  <link rel="stylesheet" href="home.css">
-  <link rel="stylesheet" href="home-refresh.css">
-  <link rel="stylesheet" href="cursor.css?v=safari-touch-2">
-  <script src="home.js" defer></script>
-  <script src="forest.js" defer></script>
-  <script src="cursor.js?v=safari-touch-2" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<title>徐祯焕 · Portfolio 2026 — AI 产品设计 / UI·UX</title>
+<meta name="description" content="徐祯焕的个人作品集：AI 产品设计、UI/UX 设计、交互原型。" />
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/sections.css" />
+<link rel="stylesheet" href="css/work.css" />
+<link rel="stylesheet" href="css/works2.css" />
+<link rel="stylesheet" href="css/mobile.css" />
 </head>
-<body>
-  <a class="skip-link" href="#work">跳至作品</a>
-  <div class="read-progress" aria-hidden="true"></div>
-  <header class="site-header">
-    <a class="brand" href="index.html" aria-label="徐祯焕，返回首页"><span class="brand-symbol">x.</span><span>徐祯焕</span></a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">菜单 <span aria-hidden="true">＋</span></button>
-    <nav id="site-nav" aria-label="主导航">
-      <a href="#work">作品</a><a href="#interact">原型体验</a><a href="#about">关于我</a><a href="assets/xuzhenhuan-resume.pdf" target="_blank" rel="noopener">简历 ↗︎</a>
+<body class="is-loading">
+
+<!-- ============ 0. 加载 / 开机 ============ -->
+<div id="loader" class="loader" aria-label="加载中">
+  <div class="loader__grid"></div>
+  <svg class="loader__cord" aria-hidden="true"><line id="cordLine" x1="0" y1="0" x2="0" y2="0" /></svg>
+  <button class="loader__dot" id="loaderDot" aria-label="向下拉动开机">
+    <span class="loader__dot-core"></span>
+  </button>
+  <div class="loader__term" id="loaderTerm"></div>
+  <div class="loader__hint" id="loaderHint">
+    <span class="loader__hint-arrow">↓</span>
+    <span>按住光点向下拉动，开机</span>
+    <small>PULL TO POWER ON · 或按 Enter</small>
+  </div>
+  <button type="button" id="mobilePower" class="loader__mobile mobile-only" disabled>开机 <span aria-hidden="true">↵</span></button>
+  <div class="loader__crt" id="loaderCrt"></div>
+</div>
+
+<!-- ============ 仪器外壳 ============ -->
+<div class="device" id="device">
+  <div class="device__top">
+    <span class="engrave">XU ZHENHUAN · RENDER INSTRUMENT</span>
+    <span class="engrave engrave--r">MODEL RI-2026 · ASCII / HALFTONE</span>
+    <div class="mobile-settings mobile-only">
+      <button type="button" id="mobileMode" aria-label="夜间主题" aria-pressed="false">主题</button>
+      <button type="button" id="mobileSound" aria-label="按键音效" aria-pressed="true">音效</button>
+    </div>
+    <i class="screw screw--tl"></i><i class="screw screw--tr"></i>
+  </div>
+
+  <!-- 屏幕 -->
+  <div class="screen" id="screen">
+    <div class="screen__scroll" id="screenScroll">
+
+      <!-- 1. 首页 -->
+      <section class="view view--home" id="home" data-lcd="HOME · 首页" data-key="home">
+        <div class="hud">
+          <span class="hud__l"><b>PORTFOLIO</b> / 2026</span>
+          <span class="hud__c">AI PRODUCT · UI/UX DESIGN</span>
+          <span class="hud__r"><span id="hudClock">00:00:00</span> · 001 / 005</span>
+        </div>
+
+        <div class="home">
+          <div class="home__left">
+          <div class="home__term" aria-hidden="true">
+            <p data-type='&gt; render( <em>"徐祯焕的作品集"</em>, style = <em>"ascii · halftone"</em> )'></p>
+            <p data-type="&gt; 把语言与数据，组织成可感知的体验"></p>
+          </div>
+
+          <div class="home__letter" aria-hidden="true">
+            <img src="assets/lettering.png" alt="" />
+          </div>
+
+          <div class="home__id">
+            <span class="tag-code">&lt;<b>designer</b> name=</span>
+            <h1 class="home__name" data-scramble>徐祯焕<i class="caret"></i></h1>
+            <p class="home__en">X U&nbsp;&nbsp;Z H E N H U A N <span>/&gt;</span></p>
+            <p class="home__role">AI 产品设计 <i>•</i> UI / UX 设计 <i>•</i> 交互原型</p>
+            <p class="home__school">北京服装学院 · 设计硕士（数字媒体艺术）· 2027 届</p>
+          </div>
+          </div>
+
+          <!-- 字符燕子 -->
+          <div class="home__bird" id="birdWrap">
+            <canvas id="birdCanvas"></canvas>
+            <div class="bird-marker" id="birdMarker"><i></i><span>SWALLOW · 39.90N 116.40E</span></div>
+          </div>
+
+          <div class="home__status">
+            <p>[<span id="homeBar">##########</span>] 100% rendered</p>
+            <p>05 selected works</p>
+          </div>
+        </div>
+
+        <div class="home__foot">
+          <span class="home__ls">&gt; ls ./works</span>
+          <nav class="home__works" aria-label="作品">
+            <a class="chan" href="#works" data-work="01"><span class="chan__icon" data-icon="01"></span><span class="chan__txt"><b>01</b>ZMind</span></a>
+            <a class="chan" href="#works" data-work="02"><span class="chan__icon" data-icon="02"></span><span class="chan__txt"><b>02</b>Prompt Brief</span></a>
+            <a class="chan" href="#works" data-work="03"><span class="chan__icon" data-icon="03"></span><span class="chan__txt"><b>03</b>蓝耘天衍 / 星河</span></a>
+            <a class="chan" href="#works" data-work="04"><span class="chan__icon" data-icon="04"></span><span class="chan__txt"><b>04</b>开化寻踪</span></a>
+            <a class="chan" href="#works" data-work="05"><span class="chan__icon" data-icon="05"></span><span class="chan__txt"><b>05</b>Shower enjoyment</span></a>
+          </nav>
+          <span class="scroll-hint">scroll ↓</span>
+        </div>
+        <div class="halftone-floor"></div>
+      </section>
+
+      <!-- 2. 关于 -->
+      <section class="view view--about" id="about" data-lcd="WHOAMI · 个人介绍" data-key="about">
+        <header class="sec-head" data-reveal>
+          <h2 class="sec-title"><span data-scramble>about_me</span> <small>个人介绍</small></h2>
+          <span class="sec-note">// whoami</span>
+          <span class="sec-idx">002 / 005</span>
+        </header>
+
+        <div class="about">
+          <!-- 左：照片 + 身份 + 联系 -->
+          <aside class="about__me" data-reveal>
+            <figure class="portrait" id="portrait" data-hover="lens">
+              <img class="portrait__ht" src="assets/portrait-ht.png" alt="徐祯焕的照片（半调网点处理）" />
+              <img class="portrait__photo" src="assets/portrait.webp" alt="" aria-hidden="true" />
+              <i class="portrait__ring"></i>
+              <i class="corner corner--tl"></i><i class="corner corner--tr"></i><i class="corner corner--bl"></i><i class="corner corner--br"></i>
+              <span class="portrait__scan"></span>
+            </figure>
+            <p class="portrait__cap">portrait.jpg → matte() + halftone_bg() <em id="lensHint">· 移动鼠标显影</em></p>
+            <h3 class="about__name">徐祯焕 <span>XU ZHENHUAN</span></h3>
+            <div class="chips">
+              <span class="chip chip--solid">求职意向 · AI 产品设计</span>
+              <span class="chip">2027 届硕士</span>
+              <span class="chip">12 月起可实习 · 每周 4–5 天</span>
+            </div>
+            <dl class="contact-list">
+              <div><dt>TEL</dt><dd><button data-copy="18800179423">18800179423</button></dd></div>
+              <div><dt>MAIL</dt><dd><button data-copy="1309298250@qq.com">1309298250@qq.com</button></dd></div>
+              <div><dt>WEB</dt><dd><a href="https://zhenhuanxu888-dev.github.io/xuzhenhuan-portfolio" target="_blank" rel="noopener">zhenhuanxu888-dev.github.io</a></dd></div>
+              <div><dt>GIT</dt><dd><a href="https://github.com/Xuzhenhuan888" target="_blank" rel="noopener">github.com/Xuzhenhuan888</a></dd></div>
+            </dl>
+          </aside>
+
+          <!-- 中：教育 + 实习 + 引言 -->
+          <div class="about__col">
+            <section class="block" data-reveal>
+              <h4 class="block__h"><b>01</b> 教育背景</h4>
+              <ul class="tl">
+                <li><time>2024.09–2027.06</time><div><strong>北京服装学院 · 设计硕士</strong><p>数字媒体艺术方向 · GPA 3.75 / 4.0</p></div></li>
+                <li><time>2020.09–2024.06</time><div><strong>北京服装学院 · 本科</strong><p>数字媒体艺术 · 信息设计方向 · GPA 3.8 / 4.0</p></div></li>
+              </ul>
+            </section>
+            <section class="block" data-reveal>
+              <h4 class="block__h"><b>02</b> 实习经历</h4>
+              <ul class="tl">
+                <li data-work-link="01"><time>2026.10–至今</time><div><strong>智谱华章 · AI 数据实习生</strong><p>内部工具交互设计（ZMind 标注平台、新人培训工具）与多模态质量评测</p></div></li>
+                <li data-work-link="03"><time>2026.04–2026.08</time><div><strong>蓝耘科技 · AI 产品实习生</strong><p>天衍桌面智能体新手引导与团队协作版；星河营销智能体需求研究与原型</p></div></li>
+                <li><time>2023.07–2023.10</time><div><strong>北京回旋加速网络科技 · AI 内容运营实习生</strong><p>整理 1000 余张立绘素材，为 Stable Diffusion 训练准备数据</p></div></li>
+              </ul>
+            </section>
+            <blockquote class="quote" data-reveal>
+              <span class="quote__mark">“</span>
+              <p id="quoteText">我关注 AI 产品里<b>人如何理解并掌控机器</b>：把模糊的需求整理成可执行的流程，把模型的执行过程变成用户<b>看得见、改得了</b>的界面。</p>
+            </blockquote>
+          </div>
+
+          <!-- 右：荣誉 + 能力 + 工具 -->
+          <div class="about__col">
+            <section class="block" data-reveal>
+              <h4 class="block__h"><b>03</b> 荣誉与发表</h4>
+              <ul class="honors">
+                <li><time>2026</time><p><strong>第一作者兼通讯作者</strong>《非遗川北蛴蟆节沉浸式体验设计策略研究》，《设计进展》11(5)</p></li>
+                <li data-work-link="04"><time>2025</time><p><strong>UXPA 国际用户体验创新大赛 银奖</strong>（《开化寻踪》）</p></li>
+                <li><time>2025</time><p>第十三届全国大学生数字媒体科技竞赛 全国三等奖 · 北京一等奖</p></li>
+                <li><time>2024</time><p>设计马拉松 金奖 ／ 2023 设计马拉松 银奖</p></li>
+                <li><time>2025–26</time><p>北京服装学院研究生学业奖学金 三等奖</p></li>
+              </ul>
+            </section>
+            <section class="block" data-reveal>
+              <h4 class="block__h"><b>04</b> 专业能力</h4>
+              <dl class="skills">
+                <div><dt>需求与交互</dt><dd>任务分析、信息架构、用户旅程、状态流转、异常设计</dd></div>
+                <div><dt>AI 产品与原型</dt><dd>Agent 任务流程、上下文复用、人工确认与审核</dd></div>
+                <div><dt>Skill 与评测</dt><dd>场景化提示词、领域知识组织、对照评测与证据记录</dd></div>
+                <div><dt>研究与协作</dt><dd>竞品与公开内容分析、需求优先级、缺陷跟踪、研发交接</dd></div>
+                <div><dt>多模态与视觉</dt><dd>图像质检、AIGC</dd></div>
+              </dl>
+            </section>
+            <section class="block" data-reveal>
+              <p class="tools__cmd">$ ls ./tools</p>
+              <div class="tools" id="tools">
+                <span>Figma</span><span class="ai">Codex</span><span class="ai">Claude</span><span class="ai">ZCode</span><span>HTML / GitHub Pages</span>
+                <span>Photoshop</span><span>Illustrator</span><span>After Effects</span><span>Blender</span><span>Unreal</span><span>Excel</span><span>飞书</span>
+              </div>
+            </section>
+          </div>
+        </div>
+        <footer class="sec-foot"><span>&gt; cat ./resume.md --summary</span><a class="btn-line" href="assets/resume.pdf" target="_blank" rel="noopener" data-cursor="PDF">下载简历 PDF ↓</a></footer>
+      </section>
+
+      <!-- 3. 作品目录 -->
+      <section class="view view--works" id="works" data-lcd="LS ./WORKS · 作品目录" data-key="works">
+        <header class="sec-head" data-reveal>
+          <h2 class="sec-title"><span data-scramble>contents</span> <small>目录</small></h2>
+          <span class="sec-note">// 05 selected works</span>
+          <span class="sec-idx">003 / 005</span>
+        </header>
+
+        <div class="works-bar" data-reveal>
+          <div class="seg" id="filter" role="tablist" aria-label="筛选">
+            <button class="is-on" data-filter="all">全部 <small>05</small></button>
+            <button data-filter="intern"><i class="sq sq--fill"></i>实习项目 <small>03</small></button>
+            <button data-filter="other"><i class="sq"></i>个人 / 竞赛 / 课程 <small>02</small></button>
+          </div>
+          <div class="seg" id="viewSwitch" aria-label="视图">
+            <button class="is-on" data-view="grid">▦ 网格</button>
+            <button data-view="ring">◎ 轮播</button>
+          </div>
+        </div>
+
+        <div class="works-stage" id="worksStage" data-view="grid">
+          <div class="works-groups" aria-hidden="true">
+            <span>AI 产品设计 · 01–03</span><span>服务与体验设计 · 04–05</span>
+          </div>
+          <div class="works-ring" id="worksRing"><!-- 由 works.js 生成卡片 --></div>
+          <div class="ring-ui">
+            <button class="ring-btn" data-ring="-1" aria-label="上一个">‹</button>
+            <span class="ring-ui__hint">拖动 / 滚轮旋转 · 点击正面卡片打开</span>
+            <button class="ring-btn" data-ring="1" aria-label="下一个">›</button>
+          </div>
+        </div>
+        <footer class="sec-foot"><span>&gt; ls ./works --sort=priority</span><span>■ 实习项目　□ 个人 / 竞赛 / 课程项目</span></footer>
+      </section>
+
+      <!-- 4. 联系 -->
+      <section class="view view--contact" id="contact" data-lcd="CONTACT · 联系" data-key="contact">
+        <header class="sec-head" data-reveal>
+          <h2 class="sec-title"><span>EOF</span> <small>感谢观看</small></h2>
+          <span class="sec-note">// thanks for watching</span>
+          <span class="sec-idx">005 / 005</span>
+        </header>
+        <div class="contact">
+          <div class="contact__l">
+            <div class="term" data-reveal>
+              <p>&gt; render( <em>"徐祯焕的作品集"</em> ) <span class="ok">✓ done</span></p>
+              <p>&gt; exit( 0 )</p>
+            </div>
+            <h2 class="thanks" data-reveal><span id="thanksWord">thanks</span><i class="caret"></i></h2>
+            <p class="thanks__sub" data-reveal>感谢观看 <span>THANK YOU FOR WATCHING</span></p>
+            <p class="thanks__msg" data-reveal id="thanksMsg">期待和你聊聊：如何让人更好地<b>理解并掌控 AI</b>。</p>
+            <p class="thanks__stat" data-reveal>[<span>##########</span>] 100% rendered · 05 works · 0 errors · process finished</p>
+          </div>
+
+          <!-- 写一句话：生成邮件草稿 -->
+          <form class="msg" id="msgForm" data-reveal autocomplete="off">
+            <div class="msg__bar"><i></i><i></i><i></i><span>~/contact/new_message.txt</span></div>
+            <label class="msg__row"><span>FROM</span><input name="from" placeholder="你的名字 / 公司" maxlength="40" /></label>
+            <label class="msg__row msg__row--area"><span>MSG</span><textarea name="msg" rows="4" placeholder="写一句话给我，比如：想聊聊 AI 产品设计的岗位……" maxlength="400"></textarea></label>
+            <div class="msg__foot">
+              <span class="msg__count" id="msgCount">0 / 400</span>
+              <button type="submit" class="btn-solid">发送 ↵ <small>打开邮件草稿</small></button>
+            </div>
+          </form>
+        </div>
+
+        <div class="contact-cards" data-reveal>
+          <button class="ccard" data-copy="18800179423"><span>TEL</span><b>18800179423</b><i>点击复制</i></button>
+          <button class="ccard" data-copy="1309298250@qq.com"><span>MAIL</span><b>1309298250@qq.com</b><i>点击复制</i></button>
+          <a class="ccard" href="https://zhenhuanxu888-dev.github.io/xuzhenhuan-portfolio" target="_blank" rel="noopener"><span>WEB</span><b>zhenhuanxu888-dev.github.io</b><i>新窗口打开 ↗</i></a>
+          <a class="ccard" href="https://github.com/Xuzhenhuan888" target="_blank" rel="noopener"><span>GIT</span><b>github.com/Xuzhenhuan888</b><i>新窗口打开 ↗</i></a>
+        </div>
+        <footer class="sec-foot"><span>&gt; logout</span><span>AI PRODUCT · UI/UX DESIGN</span></footer>
+      </section>
+    </div>
+
+    <!-- 作品详情频道（第三轮） -->
+    <div class="wv" id="workView" hidden>
+      <div class="wv__bar">
+        <button class="wv__back" id="wvBack">← 目录 <small>ESC</small></button>
+        <span class="wv__title" id="wvTitle"></span>
+        <button type="button" class="wv__chapters mobile-only" id="wvChapters" aria-controls="wvNav" aria-expanded="false">章节 <span aria-hidden="true">⌄</span></button>
+        <nav class="wv__nav" id="wvNav" aria-label="章节"></nav>
+        <span class="wv__step"><button data-wv-step="-1" aria-label="上一个作品">‹</button><button data-wv-step="1" aria-label="下一个作品">›</button></span>
+        <i class="wv__prog"><b id="wvProgress"></b></i>
+      </div>
+      <div class="wv__scroll" id="wvScroll"><div class="wv__body" id="wvBody"></div></div>
+    </div>
+    <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-label="作品大图">
+      <div class="lightbox__tools mobile-only"><button type="button" id="lightboxZoom" aria-pressed="false">放大</button><button type="button" id="lightboxClose">关闭 ×</button></div>
+      <img alt="" /><p></p>
+    </div>
+
+    <!-- 屏幕表层效果 -->
+    <div class="screen__progress"><i id="screenProgress"></i></div>
+    <canvas class="screen__noise" id="noise"></canvas>
+    <div class="screen__fx" aria-hidden="true"></div>
+  </div>
+
+  <!-- 控制台 -->
+  <div class="console">
+    <nav class="mobile-nav mobile-only" aria-label="主导航">
+      <button type="button" data-mobile-go="home" aria-current="page"><span aria-hidden="true">⌂</span>首页</button>
+      <button type="button" data-mobile-go="about"><span aria-hidden="true">◉</span>关于</button>
+      <button type="button" data-mobile-go="works"><span aria-hidden="true">▦</span>作品</button>
+      <button type="button" data-mobile-go="contact"><span aria-hidden="true">@</span>联系</button>
     </nav>
-  </header>
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="forest-scene" aria-hidden="true">
-        <img class="forest-bg" src="assets/images/forest-bg.jpeg" alt="">
-        <img class="forest-layer" data-depth="0.08" src="assets/images/forest-far.png" alt="">
-        <img class="forest-layer" data-depth="0.16" src="assets/images/forest-back.png" alt="">
-        <img class="forest-layer" data-depth="0.27" src="assets/images/forest-mid.png" alt="">
-        <img class="forest-layer" data-depth="0.4" src="assets/images/forest-front.png" alt="">
+    <div class="keys" id="keys" role="navigation" aria-label="导航按键">
+      <button class="key" data-go="home" title="首页"><i class="led"></i><span>⌂</span></button>
+      <button class="key" data-go="about" title="关于我"><i class="led"></i><span>ME</span></button>
+      <button class="key" data-go="works" data-work="01" title="01 ZMind"><i class="led"></i><span class="key__icon" data-icon="01" data-grid="0"></span></button>
+      <button class="key" data-go="works" data-work="02" title="02 Prompt Brief"><i class="led"></i><span class="key__icon" data-icon="02" data-grid="0"></span></button>
+      <button class="key" data-go="works" data-work="03" title="03 蓝耘"><i class="led"></i><span class="key__icon" data-icon="03" data-grid="0"></span></button>
+      <button class="key" data-go="works" data-work="04" title="04 开化寻踪"><i class="led"></i><span class="key__icon" data-icon="04" data-grid="0"></span></button>
+      <button class="key" data-go="works" data-work="05" title="05 Shower"><i class="led"></i><span class="key__icon" data-icon="05" data-grid="0"></span></button>
+      <button class="key" data-go="contact" title="联系"><i class="led"></i><span>@</span></button>
+    </div>
+
+    <div class="lcd" id="lcd" aria-live="polite">
+      <span class="lcd__ghost">88888888888888888888888888888888888</span>
+      <span class="lcd__text" id="lcdText">BOOTING...</span>
+      <span class="lcd__meta" id="lcdMeta">36.8°C</span>
+    </div>
+
+    <div class="controls">
+      <div class="knob-wrap" title="拖动或滚轮：换台">
+        <div class="knob" id="knobCh" data-steps="8"><i class="knob__mark"></i></div>
+        <label>CH · 换台</label>
       </div>
-      <div class="hero-vignette" aria-hidden="true"></div>
-      <span class="forest-cat" aria-hidden="true"><img src="assets/images/magic-cat.png" alt=""></span>
-      <div class="hero-copy" id="hero-copy">
-        <p class="hero-intro"><span class="small-orb"></span>你好，我是徐祯焕</p>
-        <h1 id="hero-title">从想法出发，<span>让体验发生。</span></h1>
-        <p class="hero-disciplines">AI 产品 <span>／</span> 交互设计 <span>／</span> 数字媒体艺术</p>
-        <div class="hero-actions"><a class="primary-action" href="#work">查看作品 <span>↓</span></a><a class="text-action" href="#about">了解我 <span>↗︎</span></a></div>
+      <div class="knob-wrap" title="拖动：切换主题">
+        <div class="knob knob--sm" id="knobMode" data-steps="2"><i class="knob__mark"></i></div>
+        <label>MODE</label>
       </div>
-      <div class="hero-foot"><span>PORTFOLIO — 2026</span><button class="intro-toggle" type="button" aria-controls="hero-copy" aria-expanded="false" hidden>显示介绍 ↗︎</button><a class="scroll-indicator" href="#work"><i></i>向下探索</a><span class="hero-sensors"><button class="tilt-toggle" type="button" aria-pressed="false" hidden>开启倾斜视差</button><button class="motion-toggle" type="button" aria-pressed="false">暂停动效</button></span></div>
-    </section>
+      <button class="toggle" id="sndToggle" aria-pressed="true" title="按键音效">
+        <i></i><label>SND</label>
+      </button>
+    </div>
+    <span class="serial">S/N 2027-XZH<br />DESIGN · RENDER</span>
+  </div>
+</div>
 
-    <section class="work content-width" id="work" aria-labelledby="work-title">
-      <div class="section-heading enter"><div><span class="section-number">01 / SELECTED WORK</span><h2 id="work-title">让复杂能力，<br>成为可以使用的体验。</h2></div><p>从一次任务的开始，到结果被理解、修改与交付。</p></div>
-      <div class="project-columns">
-        <article class="project project-one enter">
-          <a class="project-art art-tianyan" href="work-tianyan.html" aria-label="查看蓝耘天衍案例"><span class="art-top">01 / AI PRODUCT <span>↗︎</span></span><img src="assets/images/tianyan-live.png" alt="蓝耘天衍团队版原型的任务节点界面" width="1280" height="820" loading="lazy"><span class="art-bottom">让复杂任务，在团队中接得住</span></a>
-          <div class="project-copy"><span class="project-kicker">01 / AI PRODUCT · 2026</span><div class="project-name"><h3><a href="work-tianyan.html">蓝耘天衍</a></h3><span>企业级桌面智能体</span></div>
-          <p>沿着用户完成任务的路径，梳理首次使用、工具调用与任务交接中的体验问题；设计新手引导和团队协作原型。</p>
-          <div class="project-actions"><a href="work-tianyan.html">阅读案例 ↗︎</a><a href="work-tianyan.html#team-demo">体验协作原型 →</a></div></div>
-        </article>
-        <article class="project project-two enter">
-          <a class="project-art art-xinghe" href="work-xinghe.html" aria-label="查看蓝耘星河案例"><span class="art-top">02 / AI PRODUCT <span>↗︎</span></span><img src="assets/images/xinghe-live.png" alt="蓝耘星河原型的策略比较界面" width="1280" height="820" loading="lazy"><span class="art-bottom">从品牌目标，走向可编辑的内容</span></a>
-          <div class="project-copy"><span class="project-kicker">02 / AI PRODUCT · 2026</span><div class="project-name"><h3><a href="work-xinghe.html">蓝耘星河</a></h3><span>AI 营销内容生产</span></div>
-          <p>从公开内容研究出发，构建品牌知识、洞察、策略、生成、人工优化和发布的连续创作流程。</p>
-          <div class="project-actions"><a href="work-xinghe.html">阅读案例 ↗︎</a><a href="work-xinghe.html#xinghe-demo">体验创作原型 →</a></div></div>
-        </article>
-      </div>
+<!-- 作品悬停预览 -->
+<div class="peek" id="peek" aria-hidden="true"><div class="peek__img"><img alt="" /></div><p class="peek__tag"></p><p class="peek__name"></p><p class="peek__sub"></p></div>
 
-      <article class="kaihua-spotlight enter">
-        <div class="kaihua-copy"><span class="section-number">03 / CULTURAL INTERACTION</span><h3>五行绘卷<br><em>开化寻踪</em></h3><p>地域文化不只被陈列。它被转译成地点、线索和任务，让探索成为认识一座城市的方式。</p><div class="keyword-row"><span>文化研究</span><span>界面系统</span><span>移动端交互</span></div><a class="underlined-link" href="archive.html#kaihua">走进开化寻踪 <span>↗︎</span></a></div>
-        <a class="kaihua-visual" href="archive.html#kaihua" aria-label="查看开化寻踪项目"><img src="assets/images/kaihua-phones.webp" alt="开化寻踪的移动端界面样机" loading="lazy"></a>
-      </article>
-      <a class="service-strip enter" href="work-shower.html"><img src="assets/images/shower-cover.webp" alt="Shower enjoyment 服务设计封面" loading="lazy"><span class="service-info"><small>04 / SERVICE DESIGN</small><strong>Shower enjoyment</strong><span>校园公共浴室服务体验重构</span></span><span class="service-arrow" aria-hidden="true">↗︎</span></a>
-    </section>
+<!-- 彩蛋层 -->
+<div class="egg" id="egg" aria-hidden="true"><pre id="eggText"></pre><b>=^ω^=</b><small>OVERHEAT · 点击任意处冷却</small></div>
 
-    <section class="prototype-index" id="interact" aria-labelledby="interact-title"><div class="content-width prototype-layout">
-      <div class="prototype-copy enter"><span class="section-number">02 / INTERACTIVE WORK</span><h2 id="interact-title">设计，不止<br><em>停在画面里。</em></h2><p>进入原型，亲自走过一次任务的关键节点。</p><small>以下原型用于展示交互流程，不连接真实 AI 服务或发布渠道。</small></div>
-      <div class="prototype-links enter">
-        <a href="work-tianyan.html#onboarding-demo"><span>01</span><span><strong>第一次使用蓝耘天衍</strong><small>场景选择 → 示例指令 → 新手任务</small></span><b>↗︎</b></a>
-        <a href="work-tianyan.html#team-demo"><span>02</span><span><strong>在团队中交接 AI 任务</strong><small>节点执行 → 交接说明 → 人工审核</small></span><b>↗︎</b></a>
-        <a href="work-xinghe.html#xinghe-demo"><span>03</span><span><strong>把营销目标变成内容</strong><small>品牌资料 → 策略比较 → 编辑与预览</small></span><b>↗︎</b></a>
-        <a href="work-tianyan.html#issue-records"><span>04</span><span><strong>查看需求与问题记录</strong><small>分类、筛选，展开真实工作记录</small></span><b>↗︎</b></a>
-      </div>
-    </div></section>
+<!-- 自定义光标 -->
+<div class="cursor" id="cursor" aria-hidden="true"><i class="cursor__ring"></i><i class="cursor__dot"></i><span class="cursor__label" id="cursorLabel"></span></div>
 
-    <section class="creative content-width" id="creative" aria-labelledby="creative-title">
-      <div class="section-heading enter"><div><span class="section-number">03 / CREATIVE PRACTICE</span><h2 id="creative-title">在产品之外，<br>继续练习表达。</h2></div><a class="underlined-link" href="archive.html">浏览创作档案 <span>↗︎</span></a></div>
-      <div class="creative-layout">
-        <a class="crow-work enter" href="archive.html#crow"><span class="crow-field"><span class="crow-lettering">CROW</span><img src="assets/images/crow-bird.webp" alt="CROW 三维服装与乌鸦意象" loading="lazy"></span><span class="creative-info"><strong>CROW</strong><span>自然形态 · 数字服装 · 三维叙事</span><b>↗︎</b></span></a>
-        <article class="motion-work enter"><a class="motion-study" href="archive.html#motion" aria-label="查看《仿生人会梦见电子羊吗》的分镜与图形设计"><img class="motion-storyboard" src="assets/images/motion-storyboard-1.webp" alt="仿生人会梦见电子羊吗的分镜设计" loading="lazy"><img class="motion-graphic" src="assets/images/motion-still-1.webp" alt="人物图形设计" loading="lazy"><span>STORYBOARD / GRAPHIC STUDY ↗︎</span></a><div class="creative-info"><strong>仿生人会梦见电子羊吗</strong><span>分镜 · 图形语言 · 视觉叙事</span><a href="archive.html#motion" aria-label="查看分镜与图形设计">↗︎</a></div></article>
-      </div>
-    </section>
-
-    <section class="about content-width" id="about" aria-labelledby="about-title"><div class="about-head enter"><span class="section-number">04 / ABOUT ME</span><h2 id="about-title">在产品的逻辑里，<br>保留设计的感知力。</h2><div><p>我是徐祯焕，数字媒体艺术硕士在读。我的实践横跨 AI 产品、交互原型和数字内容创作。</p><p>我关注复杂能力如何被理解和使用，也在意视觉、信息和动态反馈如何共同构成体验。</p><a class="underlined-link" href="assets/xuzhenhuan-resume.pdf" target="_blank" rel="noopener">查看简历 <span>↗︎</span></a></div></div>
-      <div class="experience" id="experience"><div class="experience-aside enter"><span class="section-number">EXPERIENCE</span><h3>在真实任务里实践</h3><p>调研与需求分析<br>任务与交互设计<br>高保真原型<br>视觉与动态表达</p></div><div class="experience-list">
-        <article class="experience-item enter"><div class="experience-title"><h3>蓝耘科技 <small>AI 产品实习生</small></h3><time>2026.04 — 2026.08</time></div><p>参与蓝耘天衍体验测试、新手引导及团队协作原型设计；开展蓝耘星河调研、产品定位与桌面端原型设计。</p><div class="experience-facts"><span><b>27</b> 条需求记录</span><span><b>34</b> 条缺陷记录</span><span><b>180</b> 条高价值调研样本</span></div></article>
-        <article class="experience-item enter"><div class="experience-title"><h3>北京回旋加速网络科技 <small>AI 内容运营实习生</small></h3><time>2023.07 — 2023.10</time></div><p>参与橙光游戏角色立绘生成与老旧素材修复，进行生成后筛选、修图和整理，处理素材 1000 余张。</p></article>
-        <div class="practice-label enter">其他实践</div>
-        <article class="practice-item enter"><span>01</span><div><h3>浙江医保宣传短片</h3><p>参与 AI 宣传影像制作，将信息表达与动态视觉结合。</p></div><small>AI 影像</small></article>
-        <article class="practice-item enter"><span>02</span><div><h3>良渚博物馆宣传动画</h3><p>参与文化主题宣传动画实践，探索文化内容的影像化表达。</p></div><small>文化传播</small></article>
-        <article class="practice-item enter"><span>03</span><div><h3>Biftor 青年友谊商店</h3><p>参与 VR 展示实践，探索空间中的内容组织与互动体验。</p></div><small>VR 体验</small></article>
-      </div></div>
-    </section>
-
-    <footer class="contact content-width" id="contact"><span class="section-number">LET’S WORK TOGETHER</span><div class="contact-main"><h2>期待下一次，<br><em>一起把想法实现。</em></h2><a href="mailto:1309298250@qq.com">1309298250@qq.com <span>↗︎</span></a></div><div class="footer-foot"><span>© 2026 徐祯焕</span><a href="assets/xuzhenhuan-resume.pdf" target="_blank" rel="noopener">简历 ↗︎</a><a href="#">回到顶部 ↑</a></div></footer>
-  </main>
+<script src="js/bird-data.js"></script>
+<script src="js/util.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/bird.js"></script>
+<script src="js/loader.js"></script>
+<script src="js/sections.js"></script>
+<script src="js/works.js"></script>
+<script src="js/work.js"></script>
+<script src="js/works/zmind.js"></script>
+<script src="js/works/prompt-brief-kb.js"></script>
+<script src="js/works/prompt-brief.js"></script>
+<script src="js/works/lanyun.js"></script>
+<script src="js/works/kaihua.js"></script>
+<script src="js/works/shower.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

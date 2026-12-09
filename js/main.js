@@ -1,0 +1,45 @@
+/* 启动：开机后的首页入场 + 各种小交互 */
+(function () {
+  const App = window.App;
+  const { $, $$ } = App;
+
+  // 名字的半调投影需要 data-text
+  const name = $(".home__name");
+  name.dataset.text = "徐祯焕";
+
+  App.boot = async function () {
+    document.body.classList.add("is-booted");
+    App.lcd.base("HOME · 首页");
+    App.lcd.say("POWER ON · RENDERING SWALLOW", 2400);
+    App.go("home", null, { silentSwitch: true });
+    setTimeout(() => App.bird.assemble(), 250);
+    App.scramble(name, "徐祯焕", { duration: 1400, keepNodes: true });
+    const lines = $$(".home__term p");
+    await App.sleep(500);
+    for (const p of lines) await App.type(p, p.dataset.type, 26);
+    lines[lines.length - 1].classList.add("typing"); // 最后一行保留闪烁光标
+  };
+
+  // 作品条悬停：在图标上方升起预览卡，液晶屏同步播报
+  const peek = $("#peek"), peekImg = peek.querySelector("img");
+  $$(".chan").forEach((c) => {
+    c.addEventListener("mouseenter", () => {
+      const w = App.WORKS[c.dataset.work];
+      peekImg.src = w.img;
+      peek.querySelector(".peek__tag").textContent = `${c.dataset.work} · ${w.tag}`;
+      peek.querySelector(".peek__name").textContent = w.name;
+      peek.querySelector(".peek__sub").textContent = w.sub;
+      const r = c.getBoundingClientRect();
+      const x = Math.min(innerWidth - 256, Math.max(16, r.left + r.width / 2 - 120));
+      peek.style.left = x + "px";
+      peek.style.top = r.top - 14 + "px";
+      peek.style.translate = "0 -100%";
+      peek.classList.add("is-on");
+      App.lcd.say(`PREVIEW · ${c.dataset.work} · ${w.name}`, 1600);
+    });
+    c.addEventListener("mouseleave", () => peek.classList.remove("is-on"));
+  });
+  $("#screenScroll").addEventListener("scroll", () => peek.classList.remove("is-on"), { passive: true });
+
+  App.startLoader();
+})();
