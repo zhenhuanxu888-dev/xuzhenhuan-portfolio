@@ -8,7 +8,7 @@
   const nav = $("#wvNav"), title = $("#wvTitle"), prog = $("#wvProgress");
   const mainScroll = $("#screenScroll"), chapterButton = $("#wvChapters");
   const PAGES = (App.WORK_PAGES = {});
-  let current = null, revealObserver;
+  let current = null, revealObserver, cancelChapterRestore;
   let mobileReturn = null, chapters = [], activeChapter = null, mobileChapter = null;
   // 元素在作品频道滚动容器里的位置
   const topOf = (el) => el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
@@ -39,6 +39,7 @@
         mobileReturn = rect.top <= y && rect.bottom > y ? window.scrollY : null;
       }
       revealObserver?.disconnect();
+      cancelChapterRestore?.();
       current = id;
       stopProtos();
       mainScroll.inert = true;
@@ -73,6 +74,7 @@
       mainScroll.inert = false;
       chapIO?.disconnect();
       revealObserver?.disconnect();
+      cancelChapterRestore?.();
       wv.hidden = true; body.innerHTML = ""; current = null;
       document.body.classList.remove("is-work-open");
       chapters = [];
@@ -183,9 +185,30 @@
     prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + "%";
   }
   addEventListener("portfolio-layoutchange", () => {
+    cancelChapterRestore?.();
     if (!current) return;
     setChaptersOpen(false);
-    if (activeChapter) App.scrollToWorkContent(activeChapter, 0, "instant");
+    if (activeChapter) {
+      const chapter = activeChapter;
+      const align = () => App.scrollToWorkContent(chapter, 0, "instant");
+      align();
+      // 旋转后图片与文字可能继续重排，用户开始操作时立即交还滚动控制。
+      const resize = new ResizeObserver(align);
+      resize.observe(body);
+      resize.observe(scroller);
+      const controller = new AbortController();
+      const stop = () => controller.abort();
+      const finish = setTimeout(stop, 900);
+      cancelChapterRestore = stop;
+      ["pointerdown", "touchstart", "wheel", "keydown"].forEach((event) => {
+        addEventListener(event, stop, { passive: true, signal: controller.signal });
+      });
+      controller.signal.addEventListener("abort", () => {
+        clearTimeout(finish);
+        resize.disconnect();
+        cancelChapterRestore = null;
+      }, { once: true });
+    }
     else if (App.isCompact()) window.scrollTo({ top: 0, behavior: "instant" });
     else scroller.scrollTo({ top: 0, behavior: "instant" });
     if (App.isCompact()) updateMobileWork();
