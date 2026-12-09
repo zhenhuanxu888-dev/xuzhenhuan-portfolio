@@ -250,13 +250,11 @@
 
     mount(root) {
       const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
-      const scroller = document.getElementById("wvScroll");
-      const topOf = (el) => el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
 
       /* 产品卡片 → 跳到对应部分 */
       $$("[data-jump]").forEach((b) => b.addEventListener("click", () => {
         App.sound.key();
-        scroller.scrollTo({ top: topOf($(b.dataset.jump === "ty" ? "#lyTy" : "#lyXh")) - 60, behavior: "smooth" });
+        App.scrollToWorkContent($(b.dataset.jump === "ty" ? "#lyTy" : "#lyXh"), 60);
       }));
 
       /* 工作记录浏览器 */

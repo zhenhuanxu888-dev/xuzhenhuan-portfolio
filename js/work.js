@@ -9,8 +9,13 @@
   const mainScroll = $("#screenScroll"), chapterButton = $("#wvChapters");
   const PAGES = (App.WORK_PAGES = {});
   let current = null;
+  let mobileReturn = null, chapters = [], mobileChapter = null;
   // 元素在作品频道滚动容器里的位置
   const topOf = (el) => el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  App.scrollToWorkContent = (el, desktopOffset = 70) => {
+    if (App.isCompact()) App.mobileScrollTo(el, true);
+    else scroller.scrollTo({ top: topOf(el) - desktopOffset, behavior: "smooth" });
+  };
 
   App.registerWork = (id, page) => (PAGES[id] = page);
   App.isWorkOpen = () => !!current;
@@ -28,15 +33,22 @@
     }
     App.sound.key();
     App.channelSwitch(() => {
+      if (!current && App.isCompact()) {
+        const rect = $("#works").getBoundingClientRect();
+        const y = App.mobileHeaderHeight() + 24;
+        mobileReturn = rect.top <= y && rect.bottom > y ? window.scrollY : null;
+      }
       current = id;
       stopProtos();
       mainScroll.inert = true;
+      document.body.classList.add("is-work-open");
       wv.dataset.theme = page.theme;
       wv.dataset.sub = "";
       title.innerHTML = `<b>CH ${id}</b> ${w.name}`;
       body.innerHTML = page.html() + footer(id);
       wv.hidden = false;
-      scroller.scrollTop = 0;
+      if (App.isCompact()) window.scrollTo({ top: 0, behavior: "auto" });
+      else scroller.scrollTop = 0;
       buildNav();
       mountCommon(body);
       page.mount && page.mount(body);
@@ -53,6 +65,8 @@
       mainScroll.inert = false;
       chapIO?.disconnect();
       wv.hidden = true; body.innerHTML = ""; current = null;
+      document.body.classList.remove("is-work-open");
+      chapters = [];
       stopProtos();
       App.lcd.base("LS ./WORKS · 作品目录");
     };
@@ -60,7 +74,11 @@
     return id;
   }
   App.closeWork = close;
-  $("#wvBack").addEventListener("click", () => { const id = close(); setTimeout(() => App.go("works", id, { silentSwitch: true }), 120); });
+  $("#wvBack").addEventListener("click", () => {
+    const id = close();
+    if (App.isCompact()) App.go("works", id, { silentSwitch: true, mobileY: mobileReturn });
+    else setTimeout(() => App.go("works", id, { silentSwitch: true }), 120);
+  });
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !current || $(".proto.is-max") || $("#lightbox.is-on")) return;
     if (chapterButton.getAttribute("aria-expanded") === "true") setChaptersOpen(false, true);
@@ -112,33 +130,51 @@
     if (!chapterButton.parentElement.contains(e.target)) setChaptersOpen(false);
   });
   let chapIO = null;
+  function markChapter(section) {
+    const i = chapters.indexOf(section);
+    $$("button", nav).forEach((b, k) => {
+      b.classList.toggle("is-on", k === i);
+      if (k === i) b.setAttribute("aria-current", "location");
+      else b.removeAttribute("aria-current");
+    });
+    const on = $(`button[data-i="${i}"]`, nav);
+    if (on && !App.isCompact()) on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    if (section) App.lcd.base(`CH ${current} · ${String(i + 1).padStart(2, "0")} ${section.dataset.chapter}`);
+    wv.dataset.sub = section?.closest("[data-sub]")?.dataset.sub || "";
+  }
   function buildNav() {
     setChaptersOpen(false);
-    const chaps = $$("[data-chapter]", body);
-    nav.innerHTML = chaps.map((c, i) => `<button data-i="${i}"><b>${String(i + 1).padStart(2, "0")}</b>${c.dataset.chapter}</button>`).join("");
+    chapters = $$("[data-chapter]", body);
+    mobileChapter = null;
+    nav.innerHTML = chapters.map((c, i) => `<button data-i="${i}"><b>${String(i + 1).padStart(2, "0")}</b>${c.dataset.chapter}</button>`).join("");
     $$("button", nav).forEach((b) => b.addEventListener("click", () => {
       App.sound.tick(1);
       setChaptersOpen(false, true);
-      scroller.scrollTo({ top: topOf(chaps[+b.dataset.i]) - (App.isCompact() ? 8 : 70), behavior: "smooth" });
+      App.scrollToWorkContent(chapters[+b.dataset.i]);
+      if (App.isCompact()) updateMobileWork();
     }));
     chapIO && chapIO.disconnect();
     chapIO = new IntersectionObserver((ents) => ents.forEach((en) => {
-      if (!en.isIntersecting) return;
-      const i = chaps.indexOf(en.target);
-      $$("button", nav).forEach((b, k) => {
-        b.classList.toggle("is-on", k === i);
-        if (k === i) b.setAttribute("aria-current", "location");
-        else b.removeAttribute("aria-current");
-      });
-      const on = $(`button[data-i="${i}"]`, nav);
-      if (on && !App.isCompact()) on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-      App.lcd.base(`CH ${current} · ${String(i + 1).padStart(2, "0")} ${en.target.dataset.chapter}`);
-      // 作品内部的"子主题"（比如蓝耘从天衍切换到星河）
-      const sub = en.target.closest("[data-sub]");
-      wv.dataset.sub = sub ? sub.dataset.sub : "";
+      if (en.isIntersecting && !App.isCompact()) markChapter(en.target);
     }), { root: scroller, rootMargin: "-40% 0px -55% 0px" });
-    chaps.forEach((c) => chapIO.observe(c));
+    chapters.forEach((c) => chapIO.observe(c));
+    if (App.isCompact()) updateMobileWork();
   }
+  function updateMobileWork() {
+    const edge = App.mobileHeaderHeight(true) + 32;
+    const section = [...chapters].reverse().find((c) => c.getBoundingClientRect().top <= edge) || null;
+    if (section !== mobileChapter) { mobileChapter = section; markChapter(section); }
+    const max = document.documentElement.scrollHeight - innerHeight;
+    prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + "%";
+  }
+  let scrollFrame = 0;
+  addEventListener("scroll", () => {
+    if (!current || !App.isCompact() || scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      if (current) updateMobileWork();
+    });
+  }, { passive: true });
   scroller.addEventListener("scroll", () => {
     const max = scroller.scrollHeight - scroller.clientHeight;
     prog.style.width = (max > 0 ? (scroller.scrollTop / max) * 100 : 0) + "%";
@@ -146,6 +182,11 @@
 
   /* ---------- 通用组件挂载 ---------- */
   function mountCommon(root) {
+    if (App.isCompact()) {
+      $$("[data-reveal]", root).forEach((el) => el.classList.add("is-in"));
+      $$("[data-count]", root).forEach((el) => { el.textContent = `${el.dataset.count}${el.dataset.suf || ""}`; });
+      App.mobileImages?.prepare(root);
+    } else {
     // 滚动出现
     const io = new IntersectionObserver((ents) => {
       let k = 0;
@@ -160,6 +201,7 @@
       });
     }, { root: scroller, threshold: 0.12 });
     $$("[data-reveal]", root).forEach((el) => io.observe(el));
+    }
     $$("[data-proto]", root).forEach(mountProto);
     $$("[data-compare]", root).forEach(mountCompare);
   }
@@ -194,9 +236,11 @@
     const z = e.target.closest("[data-zoom]");
     if (!z) return;
     const img = z.tagName === "IMG" ? z : z.querySelector("img");
-    lbImg.src = z.dataset.zoom || img.src;
+    const source = z.dataset.zoom || img.src;
     lbCap.textContent = z.dataset.cap || img.alt || "";
     lbImg.alt = lbCap.textContent;
+    if (App.isCompact()) App.mobileImages.set(lbImg, source, { eager: true, original: true });
+    else lbImg.src = source;
     lbFocus = document.activeElement;
     lb.setAttribute("aria-hidden", "false");
     setImageZoom(false);
@@ -271,6 +315,7 @@
     const stage = $(".proto__stage", host), tip = $(".proto__tip", host);
     const player = $(".proto__player", host), pan = $(".proto__pan", host);
     const maxButton = $('[data-act="max"]', host), magButton = $('[data-act="magnify"]', host);
+    if (App.isCompact()) $('[data-act="start"]', host).textContent = "全屏体验 ▶";
     const panControls = $$("input[data-axis]", pan);
     const canvas = document.createElement("div");
     canvas.className = "proto__canvas";
@@ -339,12 +384,29 @@
       App.lcd.say(`PROTO · ${cfg.entries[sel][1]} · LOADING`, 1600);
       frame.addEventListener("load", () => App.lcd.say(`PROTO · ${cfg.entries[sel][1]} · READY`, 1600));
     }
+    function expand() {
+      host.style.minHeight = `${host.offsetHeight}px`;
+      host.classList.add("is-max");
+      player.showModal();
+      maxButton.textContent = "⤡ 退出全屏";
+      requestAnimationFrame(fit);
+      App.lcd.say("PROTO · FULLSCREEN · ESC 退出", 1600);
+    }
     host.addEventListener("click", (e) => {
       const b = e.target.closest("[data-act], .proto__tabs button");
       if (!b) return;
-      if (b.dataset.i !== undefined) { sel = +b.dataset.i; update(); App.sound.key(); start(); return; }
+      if (b.dataset.i !== undefined) {
+        sel = +b.dataset.i;
+        update(); App.sound.key();
+        if (App.isCompact() && !player.open) expand();
+        start(); return;
+      }
       const act = b.dataset.act;
-      if (act === "start" || act === "reset") { App.sound.key(); start(); }
+      if (act === "start" || act === "reset") {
+        App.sound.key();
+        if (App.isCompact() && !player.open) expand();
+        start();
+      }
       if (act === "magnify") {
         magnified = !magnified;
         magButton.textContent = magnified ? "缩至全图" : "放大操作";
@@ -356,19 +418,21 @@
       if (act === "max") {
         App.sound.key();
         if (player.open) { player.close(); return; }
-        host.style.minHeight = `${host.offsetHeight}px`;
-        host.classList.add("is-max");
-        player.showModal();
-        maxButton.textContent = "⤡ 退出全屏";
+        expand();
         if (!frame) start();
-        requestAnimationFrame(fit);
-        App.lcd.say("PROTO · FULLSCREEN · ESC 退出", 1600);
       }
     });
     player.addEventListener("close", () => {
       host.classList.remove("is-max");
       host.style.minHeight = "";
       maxButton.textContent = "⤢ 全屏";
+      if (App.isCompact() && frame) {
+        frame = null;
+        stage.innerHTML = cover;
+        host.classList.remove("is-live");
+        stage.classList.remove("can-pan");
+        pan.hidden = true;
+      }
       requestAnimationFrame(fit);
     });
     player.addEventListener("keydown", (e) => {
@@ -386,11 +450,19 @@
       frame?.remove();
       frame = null;
     });
+    const cover = stage.innerHTML;
     host.startAt = (entryKey) => { // 外部调用：直接跳到某个场景
       const i = cfg.entries.findIndex((en) => en[0] === entryKey);
       if (i >= 0) sel = i;
-      update(); start();
-      scroller.scrollTo({ top: topOf(host) - (App.isCompact() ? 5 : 90), behavior: "smooth" });
+      update();
+      if (App.isCompact()) {
+        App.scrollToWorkContent(host, 90);
+        if (!player.open) expand();
+        start();
+      } else {
+        start();
+        App.scrollToWorkContent(host, 90);
+      }
     };
     update();
   }

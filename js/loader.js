@@ -76,6 +76,13 @@
     if (powered) return;
     powered = true;
     mobilePower.disabled = true;
+    if (App.isCompact()) {
+      loader.classList.add("is-gone");
+      document.body.classList.remove("is-loading");
+      App.boot();
+      App.sound.power();
+      return;
+    }
     App.sound.unlock(); App.sound.power();
     setPull(-40, true); // 线弹回
     await sleep(120);
@@ -113,7 +120,7 @@
   };
   dot.addEventListener("pointerup", release);
   dot.addEventListener("pointercancel", release);
-  mobilePower.addEventListener("click", () => { App.sound.unlock(); powerOn(); });
+  mobilePower.addEventListener("click", powerOn);
   addEventListener("keydown", (e) => {
     if (ready && !powered && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); autoPull(); }
   });
@@ -124,9 +131,15 @@
     if (/[?&]skip/.test(location.search)) {
       loader.classList.add("is-gone");
       document.body.classList.remove("is-loading");
+      if (App.isCompact()) { App.boot(); return; }
       await App.bird.ready; App.boot(); return;
     }
     drawCord();
+    if (App.isCompact()) {
+      term.textContent = "RI-2026 · 作品集";
+      onReady();
+      return;
+    }
     await bootLog();
     onReady();
   };

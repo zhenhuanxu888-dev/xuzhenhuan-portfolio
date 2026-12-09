@@ -12,6 +12,10 @@
     App.lcd.base("HOME · 首页");
     App.lcd.say("POWER ON · RENDERING SWALLOW", 2400);
     App.go("home", null, { silentSwitch: true });
+    if (App.isCompact()) {
+      App.bird.ready.then(() => App.bird.assemble());
+      return;
+    }
     setTimeout(() => App.bird.assemble(), 250);
     App.scramble(name, "徐祯焕", { duration: 1400, keepNodes: true });
     const lines = $$(".home__term p");
@@ -24,6 +28,7 @@
   const peek = $("#peek"), peekImg = peek.querySelector("img");
   $$(".chan").forEach((c) => {
     c.addEventListener("mouseenter", () => {
+      if (App.isCompact()) return;
       const w = App.WORKS[c.dataset.work];
       peekImg.src = w.img;
       peek.querySelector(".peek__tag").textContent = `${c.dataset.work} · ${w.tag}`;

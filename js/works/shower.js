@@ -125,8 +125,9 @@
     function render(message = "") {
       const [label, file, instruction, hotspots] = SCREENS[current];
       phone.dataset.screen = current;
-      if (screen.getAttribute("src") !== SCREEN_ASSETS + file) screen.src = SCREEN_ASSETS + file;
       screen.alt = `${label}界面`;
+      if (App.isCompact()) App.mobileImages.set(screen, SCREEN_ASSETS + file, { eager: true });
+      else if (screen.getAttribute("src") !== SCREEN_ASSETS + file) screen.src = SCREEN_ASSETS + file;
       name.textContent = label;
       help.textContent = instruction;
       tabs.forEach((tab) => {
@@ -504,7 +505,7 @@
           ctx.beginPath(); ctx.arc(Math.random() * r.width, Math.random() * r.height, 1 + Math.random() * 3.5, 0, 7); ctx.fill();
         }
       };
-      paintFog();
+      if (!App.isCompact()) paintFog();
       let last = null;
       const reveal = $("#shShow");
       const clearFog = () => {
@@ -518,7 +519,7 @@
       };
       reveal.addEventListener("click", clearFog);
       const wipe = (e) => {
-        if (fogDone) return;
+        if (fogDone || App.isCompact()) return;
         const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
         ctx.globalCompositeOperation = "destination-out";
         ctx.lineCap = "round"; ctx.lineWidth = Math.max(46, r.width * 0.09);
@@ -557,7 +558,7 @@
       }));
 
       const disposePrototype = mountPrototype(root);
-      const onResize = () => { if (!fogDone) paintFog(); };
+      const onResize = () => { if (!fogDone && !App.isCompact()) paintFog(); };
       addEventListener("resize", onResize);
 
       const wv = document.getElementById("workView");

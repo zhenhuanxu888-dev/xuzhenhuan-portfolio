@@ -6,6 +6,7 @@
 
   /* ---------- 滚动出现：同一批进入视口的元素依次错开 ---------- */
   const revealIO = new IntersectionObserver((ents) => {
+    if (App.isCompact()) return;
     let k = 0;
     ents.forEach((e) => {
       if (!e.isIntersecting) return;
@@ -65,7 +66,7 @@
   let wi = 0, wTimer = null;
   new IntersectionObserver((e) => {
     clearInterval(wTimer);
-    if (!e[0].isIntersecting) return;
+    if (App.isCompact() || !e[0].isIntersecting) return;
     wTimer = setInterval(() => { wi = (wi + 1) % WORDS.length; App.scramble(word, WORDS[wi], { duration: 700 }); }, 3200);
   }, { root: scroller, threshold: 0.4 }).observe(word);
 

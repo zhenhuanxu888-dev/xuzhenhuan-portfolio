@@ -156,7 +156,7 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!visible || state === "idle" || !parts.length || !atlas) return;
+    if (App.isCompact() || !visible || state === "idle" || !parts.length || !atlas) return;
     const t = now - t0;
     const r = cv.getBoundingClientRect();
     const mx = App.pointer.x - r.left, my = App.pointer.y - r.top;
@@ -219,7 +219,15 @@
   requestAnimationFrame(frame);
 
   new IntersectionObserver((e) => (visible = e[0].isIntersecting), { root: document.getElementById("screenScroll") }).observe(wrap);
-  addEventListener("resize", () => { clearTimeout(build._t); build._t = setTimeout(() => { build(); if (state !== "idle") draw(); }, 150); });
+  function still() {
+    parts.forEach((p) => { p.x = p.tx; p.y = p.ty; p.hide = false; });
+    draw();
+  }
+  addEventListener("resize", () => { clearTimeout(build._t); build._t = setTimeout(() => {
+    if (App.isCompact() && wrap.clientWidth === W && wrap.clientHeight === H) return;
+    build();
+    if (state !== "idle") { if (App.isCompact()) still(); else draw(); }
+  }, 150); });
 
   let clicks = [];
   wrap.addEventListener("pointerdown", (e) => {
@@ -240,6 +248,7 @@
     assemble() {
       if (!lumGrid) readLum();
       build();
+      if (App.isCompact()) { state = "live"; still(); return; }
       state = App.reduced ? "live" : "intro"; t0 = performance.now(); settledFrames = 0;
     },
     recolor() { if (!lumGrid) return; makeColors(); if (state !== "idle") draw(); },

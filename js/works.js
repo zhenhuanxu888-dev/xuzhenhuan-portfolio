@@ -19,13 +19,14 @@
       <h3 class="wcard__name">${w.name}</h3>
       <p class="wcard__sub">${w.sub}</p>
       <ul class="wcard__stats">${w.stats.map(([n, suf, label]) =>
-        `<li><b data-count="${typeof n === "number" ? n : ""}" data-suf="${suf}">${typeof n === "number" ? "0" + suf : n}</b><span>${label}</span></li>`).join("")}</ul>
+        `<li><b data-count="${typeof n === "number" ? n : ""}" data-suf="${suf}">${typeof n === "number" ? (App.isCompact() ? n : "0") + suf : n}</b><span>${label}</span></li>`).join("")}</ul>
       <p class="wcard__desc">${w.desc}</p>
       <div class="wcard__tags">${w.tags.map((t) => `<span>${t}</span>`).join("")}</div>
       <span class="wcard__open">OPEN →</span>
     </article>`;
   }).join("");
   const cards = $$(".wcard", ring);
+  App.mobileImages?.prepare(ring);
 
   /* ---------- 数字滚动 ---------- */
   function countUp(card) {
@@ -42,7 +43,7 @@
   }
   let counted = false;
   new IntersectionObserver((ents) => {
-    if (ents[0].isIntersecting && !counted) { counted = true; cards.forEach((c, i) => setTimeout(() => countUp(c), i * 120)); }
+    if (!App.isCompact() && ents[0].isIntersecting && !counted) { counted = true; cards.forEach((c, i) => setTimeout(() => countUp(c), i * 120)); }
   }, { root: $("#screenScroll"), threshold: 0.05 }).observe(ring);
 
   /* ---------- 打开作品（第三轮实现详情页，这里先换台 + 播报） ---------- */
@@ -69,6 +70,7 @@
     c.addEventListener("pointerleave", () => { c.style.setProperty("--rx", "0deg"); c.style.setProperty("--ry", "0deg"); });
     c.addEventListener("mouseenter", () => App.lcd.say(`PREVIEW · ${c.dataset.work} · ${App.WORKS[c.dataset.work].name}`, 1500));
     c.addEventListener("click", () => {
+      if (App.isCompact()) { App.openWork(c.dataset.work); return; }
       if (ringDrag.moved) return;
       const id = c.dataset.work;
       if (view === "ring" && id !== frontId()) { rotateTo(ids.indexOf(id)); return; }
@@ -86,7 +88,8 @@
     App.sound.key();
     const n = cards.filter((c) => !c.classList.contains("is-dim")).length;
     App.lcd.say(`FILTER · ${b.textContent.replace(/\d+/g, "").trim()} · ${String(n).padStart(2, "0")} FOUND`, 1800);
-    if (view === "ring" && $(".wcard.is-front.is-dim", ring)) { // 正面卡被筛掉 → 转到第一张可见的
+    if (App.isCompact() && view === "ring") scrollMobileCard(visibleCards()[0]);
+    else if (view === "ring" && $(".wcard.is-front.is-dim", ring)) { // 正面卡被筛掉 → 转到第一张可见的
       const first = cards.findIndex((c) => !c.classList.contains("is-dim"));
       rotateTo(first);
     }
@@ -102,8 +105,25 @@
   }));
   function setView(v) {
     view = v; stage.dataset.view = v;
-    if (v === "ring") { layoutRing(); App.lcd.say("VIEW · RING 3D 轮播", 1500); }
-    else { cards.forEach((c) => { c.style.transform = ""; c.style.zIndex = ""; c.style.opacity = ""; c.classList.remove("is-front"); }); App.lcd.say("VIEW · GRID 网格", 1500); }
+    if (v === "ring") { layoutRing(); App.lcd.say(App.isCompact() ? "VIEW · RING 轮播" : "VIEW · RING 3D 轮播", 1500); }
+    else { clearRingTransforms(); App.lcd.say("VIEW · GRID 网格", 1500); }
+  }
+  function clearRingTransforms() {
+    cards.forEach((c) => { c.style.transform = ""; c.style.zIndex = ""; c.style.opacity = ""; c.classList.remove("is-front"); });
+  }
+  const visibleCards = () => cards.filter((c) => !c.classList.contains("is-dim"));
+  function scrollMobileCard(card, behavior = "auto") {
+    if (!card || card.classList.contains("is-dim")) return;
+    const left = ring.scrollLeft + card.getBoundingClientRect().left - ring.getBoundingClientRect().left - parseFloat(getComputedStyle(ring).paddingLeft);
+    ring.scrollTo({ left, behavior });
+  }
+  function stepMobile(dir) {
+    const available = visibleCards();
+    if (!available.length) return;
+    const edge = ring.getBoundingClientRect().left + parseFloat(getComputedStyle(ring).paddingLeft);
+    const index = available.reduce((best, card, i) =>
+      Math.abs(card.getBoundingClientRect().left - edge) < Math.abs(available[best].getBoundingClientRect().left - edge) ? i : best, 0);
+    scrollMobileCard(available[(index + dir + available.length) % available.length], App.reduced ? "auto" : "smooth");
   }
 
   /* ---------- 3D 轮播 ---------- */
@@ -113,6 +133,7 @@
   const frontIndex = () => ((Math.round(-target / STEP) % ids.length) + ids.length) % ids.length;
   const frontId = () => ids[frontIndex()];
   function layoutRing() {
+    if (App.isCompact()) { clearRingTransforms(); return; }
     const W = ring.clientWidth, R = Math.min(W * 0.36, 480);
     let front = null, best = -2;
     cards.forEach((c, i) => {
@@ -129,6 +150,7 @@
   function animate() {
     cancelAnimationFrame(raf);
     (function f() {
+      if (App.isCompact()) { clearRingTransforms(); return; }
       angle += (target - angle) * 0.12;
       layoutRing();
       if (Math.abs(target - angle) > 0.05) raf = requestAnimationFrame(f);
@@ -158,10 +180,13 @@
     for (let k = 0; k < ids.length; k++) { i = (i + dir + ids.length) % ids.length; if (!cards[i].classList.contains("is-dim")) break; }
     rotateTo(i);
   };
-  $$(".ring-btn").forEach((b) => b.addEventListener("click", () => step(+b.dataset.ring)));
+  $$(".ring-btn").forEach((b) => b.addEventListener("click", () => {
+    if (App.isCompact()) stepMobile(+b.dataset.ring);
+    else step(+b.dataset.ring);
+  }));
 
   ring.addEventListener("pointerdown", (e) => {
-    if (view !== "ring") return;
+    if (view !== "ring" || App.isCompact()) return;
     ringDrag.on = true; ringDrag.moved = false; ringDrag.x0 = ringDrag.lx = e.clientX; ringDrag.a0 = target; ringDrag.v = 0;
   });
   addEventListener("pointermove", (e) => {
@@ -188,7 +213,7 @@
     animate();
   });
   ring.addEventListener("wheel", (e) => {
-    if (view !== "ring") return;
+    if (view !== "ring" || App.isCompact()) return;
     e.preventDefault();
     clearTimeout(ring._wt);
     ring._wt = setTimeout(() => step(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1), 40);
@@ -199,7 +224,10 @@
   function focus(id) {
     const c = cards[ids.indexOf(id)];
     if (!c) return;
-    if (view === "ring") rotateTo(ids.indexOf(id));
+    if (view === "ring") {
+      if (App.isCompact()) scrollMobileCard(c);
+      else rotateTo(ids.indexOf(id));
+    }
     cards.forEach((x) => x.classList.remove("is-hl"));
     void c.offsetWidth; c.classList.add("is-hl");
     setTimeout(() => c.classList.remove("is-hl"), 2600);

@@ -10,6 +10,7 @@
   let base = "IDLE", sayTimer = null, typeToken = 0;
   function render(text) {
     const tk = ++typeToken;
+    if (App.isCompact?.()) { lcdText.textContent = text; return; }
     let i = 0;
     const step = () => {
       if (tk !== typeToken) return;
@@ -45,9 +46,12 @@
 
   /* ---------------- 光标：小圆点 + 跟随圆环 + 动作提示 ---------------- */
   const cur = $("#cursor"), ring = cur.querySelector(".cursor__ring"), dotEl = cur.querySelector(".cursor__dot"), label = $("#cursorLabel");
+  const compact = matchMedia("(max-width: 640px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse)");
+  App.isCompact = () => compact.matches;
   let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my;
   App.pointer = { x: -999, y: -999 };
   addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" && compact.matches) return;
     mx = e.clientX; my = e.clientY; App.pointer.x = mx; App.pointer.y = my;
   }, { passive: true });
   document.addEventListener("pointerleave", () => { App.pointer.x = App.pointer.y = -999; });
@@ -59,6 +63,7 @@
     ["[data-copy]", "COPY"], ["[data-hover=bird]", "PUSH"], [".toggle", "SWITCH"], ["a, button", ""],
   ];
   document.addEventListener("pointerover", (e) => {
+    if (compact.matches) return;
     let hit = null, text = "";
     for (const [sel, t] of HINTS) { const el = e.target.closest(sel); if (el) { hit = el; text = t; break; } }
     const bird = !!(hit && hit.matches("[data-hover=bird]"));
@@ -70,11 +75,12 @@
     if (hit && !bird && !hit.contains(e.relatedTarget)) App.sound.hover();
   });
   (function loop() {
+    requestAnimationFrame(loop);
+    if (compact.matches) return;
     rx += (mx - rx) * 0.2; ry += (my - ry) * 0.2;
     // 整体跟着鼠标走（圆点无延迟），圆环用 translate 叠加一个"拖尾"偏移
     cur.style.transform = `translate(${mx}px, ${my}px)`;
     ring.style.translate = `${(rx - mx).toFixed(1)}px ${(ry - my).toFixed(1)}px`;
-    requestAnimationFrame(loop);
   })();
   const screen = $("#screen");
 
@@ -92,6 +98,7 @@
     noiseRaf = requestAnimationFrame(drawNoise);
   }
   App.channelSwitch = function (cb) {
+    if (compact.matches) { cb?.(); return; }
     screen.classList.remove("is-switching"); void screen.offsetWidth;
     screen.classList.add("is-switching");
     App.sound.channel();
@@ -104,7 +111,11 @@
   const scroller = $("#screenScroll");
   const keys = $$(".key");
   const mobileLinks = $$("[data-mobile-go]");
-  App.isCompact = () => $(".mobile-nav").getClientRects().length > 0;
+  const mobileHeader = $(".device__top");
+  App.mobileHeaderHeight = (work = false) => mobileHeader.offsetHeight + (work ? $(".wv__bar").offsetHeight : 0);
+  App.mobileScrollTo = (el, work = false) => window.scrollTo({
+    top: window.scrollY + el.getBoundingClientRect().top - App.mobileHeaderHeight(work) - (work ? 8 : 0), behavior: "auto",
+  });
   const ORDER = keys.map((k) => ({ go: k.dataset.go, work: k.dataset.work || null }));
   const WORK_NAMES = { "01": "ZMIND", "02": "PROMPT BRIEF", "03": "LANYUN · 蓝耘", "04": "KAIHUA · 开化寻踪", "05": "SHOWER ENJOYMENT" };
   let chIndex = 0;
@@ -122,12 +133,18 @@
     if (ORDER[idx]) setMobileActive(ORDER[idx].go);
     App.setKnob && App.setKnob("knobCh", idx);
   }
-  App.go = function (go, work = null, { silentSwitch = false, quiet = false } = {}) {
+  App.go = function (go, work = null, { silentSwitch = false, quiet = false, mobileY = null } = {}) {
     const target = document.getElementById(go);
     if (!target) return;
     const idx = ORDER.findIndex((o) => o.go === go && o.work === work);
     const jump = () => {
       if (App.isWorkOpen && App.isWorkOpen()) App.closeWork(true); // 从作品频道回到主屏
+      if (compact.matches) {
+        if (mobileY === null) App.mobileScrollTo(target);
+        else window.scrollTo({ top: mobileY, behavior: "auto" });
+        if (work) App.works?.focus(work);
+        return;
+      }
       scroller.style.scrollBehavior = "auto";
       scroller.scrollTop = target.offsetTop;
       scroller.style.scrollBehavior = "";
@@ -137,7 +154,7 @@
     else setMobileActive(go);
     if (work) {
       if (!quiet) App.lcd.say(`CH ${work} · ${WORK_NAMES[work]}`, 2200, true);
-      setTimeout(() => App.works && App.works.focus(work), 160);
+      if (!compact.matches) setTimeout(() => App.works && App.works.focus(work), 160);
     }
   };
   /* 按第 i 个频道：作品键 → 打开作品详情；其它键 → 跳到对应板块 */
@@ -151,7 +168,6 @@
     k.addEventListener("click", () => { App.sound.key(); App.activate(i); });
   });
   mobileLinks.forEach((link) => link.addEventListener("click", () => {
-    App.sound.unlock();
     App.go(link.dataset.mobileGo);
   }));
   // 页面里所有带 data-work 的链接（首页图标等）→ 打开作品
@@ -179,6 +195,7 @@
     prog.style.height = (max > 0 ? (scroller.scrollTop / max) * 100 : 0) + "%";
   }, { passive: true });
   const io = new IntersectionObserver((ents) => {
+    if (compact.matches) return;
     ents.forEach((en) => {
       if (!en.isIntersecting || App.isWorkOpen?.()) return;
       const v = en.target;
@@ -197,6 +214,18 @@
     });
   }, { root: scroller, rootMargin: "-48% 0px -48% 0px", threshold: 0 });
   $$(".view").forEach((v) => io.observe(v));
+  const sections = $$(".view", scroller);
+  let navFrame = 0;
+  addEventListener("scroll", () => {
+    if (!compact.matches || App.isWorkOpen?.() || navFrame) return;
+    navFrame = requestAnimationFrame(() => {
+      navFrame = 0;
+      if (App.isWorkOpen?.()) return;
+      const y = mobileHeader.offsetHeight + 28;
+      const visible = sections.findLast((section) => section.getBoundingClientRect().top <= y);
+      if (visible) setMobileActive(visible.id);
+    });
+  }, { passive: true });
 
   /* ---------------- 旋钮 ---------------- */
   App.knobs = {};
@@ -275,9 +304,14 @@
   /* ---------------- 音效开关 ---------------- */
   const snd = $("#sndToggle");
   const mobileSound = $("#mobileSound");
+  if (compact.matches) {
+    App.sound.on = false;
+    mobileSound.setAttribute("aria-pressed", "false");
+    snd.setAttribute("aria-pressed", "false");
+  }
   mobileSound.addEventListener("click", () => snd.click());
   snd.addEventListener("click", () => {
-    App.sound.unlock();
+    if (!compact.matches) App.sound.unlock();
     App.sound.on = !App.sound.on;
     snd.setAttribute("aria-pressed", App.sound.on);
     mobileSound.setAttribute("aria-pressed", App.sound.on);
