@@ -143,6 +143,7 @@
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
   function draw() {
+    if (!atlas) return;
     ctx.clearRect(0, 0, W, H);
     const { canvas, gw, gh } = atlas;
     const sw = gw * dpr, sh = gh * dpr;
@@ -223,11 +224,13 @@
     parts.forEach((p) => { p.x = p.tx; p.y = p.ty; p.hide = false; });
     draw();
   }
-  addEventListener("resize", () => { clearTimeout(build._t); build._t = setTimeout(() => {
+  const resizeBird = () => { clearTimeout(build._t); build._t = setTimeout(() => {
     if (App.isCompact() && wrap.clientWidth === W && wrap.clientHeight === H) return;
     build();
     if (state !== "idle") { if (App.isCompact()) still(); else draw(); }
-  }, 150); });
+  }, 150); };
+  addEventListener("resize", resizeBird);
+  if (App.isPhone()) new ResizeObserver(resizeBird).observe(wrap);
 
   let clicks = [];
   wrap.addEventListener("pointerdown", (e) => {

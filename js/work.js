@@ -9,19 +9,19 @@
   const mainScroll = $("#screenScroll"), chapterButton = $("#wvChapters");
   const PAGES = (App.WORK_PAGES = {});
   let current = null;
-  let mobileReturn = null, chapters = [], mobileChapter = null;
+  let mobileReturn = null, chapters = [], activeChapter = null, mobileChapter = null;
   // 元素在作品频道滚动容器里的位置
   const topOf = (el) => el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-  App.scrollToWorkContent = (el, desktopOffset = 70) => {
+  App.scrollToWorkContent = (el, desktopOffset = 70, behavior = "smooth") => {
     if (App.isCompact()) App.mobileScrollTo(el, true);
-    else scroller.scrollTo({ top: topOf(el) - desktopOffset, behavior: "smooth" });
+    else scroller.scrollTo({ top: topOf(el) - desktopOffset, behavior });
   };
 
   App.registerWork = (id, page) => (PAGES[id] = page);
   App.isWorkOpen = () => !!current;
 
   /* ---------- 打开 / 关闭 ---------- */
-  App.openWork = function (id) {
+  App.openWork = function (id, { proto, entry } = {}) {
     const page = PAGES[id];
     const w = App.WORKS[id];
     if (!page) { // 还没做的作品：留在目录，提示
@@ -52,6 +52,13 @@
       buildNav();
       mountCommon(body);
       page.mount && page.mount(body);
+      if (proto) {
+        const host = $$("[data-proto]", body).find((el) => el.dataset.proto === proto);
+        if (host) {
+          host.selectEntry(entry);
+          App.scrollToWorkContent(host, 16, "instant");
+        }
+      }
       App.lcd.base(`CH ${id} · ${w.name.toUpperCase()} · READING`);
       App.lcd.say(`CH ${id} · ${w.name.toUpperCase()} · SIGNAL LOCKED`, 1800, true);
       App.setActiveWork && App.setActiveWork(id);
@@ -131,6 +138,7 @@
   });
   let chapIO = null;
   function markChapter(section) {
+    activeChapter = section;
     const i = chapters.indexOf(section);
     $$("button", nav).forEach((b, k) => {
       b.classList.toggle("is-on", k === i);
@@ -145,7 +153,7 @@
   function buildNav() {
     setChaptersOpen(false);
     chapters = $$("[data-chapter]", body);
-    mobileChapter = null;
+    activeChapter = mobileChapter = null;
     nav.innerHTML = chapters.map((c, i) => `<button data-i="${i}"><b>${String(i + 1).padStart(2, "0")}</b>${c.dataset.chapter}</button>`).join("");
     $$("button", nav).forEach((b) => b.addEventListener("click", () => {
       App.sound.tick(1);
@@ -167,6 +175,14 @@
     const max = document.documentElement.scrollHeight - innerHeight;
     prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + "%";
   }
+  addEventListener("portfolio-layoutchange", () => {
+    if (!current) return;
+    setChaptersOpen(false);
+    if (activeChapter) App.scrollToWorkContent(activeChapter, 0, "instant");
+    else if (App.isCompact()) window.scrollTo({ top: 0, behavior: "instant" });
+    else scroller.scrollTo({ top: 0, behavior: "instant" });
+    if (App.isCompact()) updateMobileWork();
+  });
   let scrollFrame = 0;
   addEventListener("scroll", () => {
     if (!current || !App.isCompact() || scrollFrame) return;
@@ -182,10 +198,10 @@
 
   /* ---------- 通用组件挂载 ---------- */
   function mountCommon(root) {
+    App.mobileImages?.prepare(root);
     if (App.isCompact()) {
       $$("[data-reveal]", root).forEach((el) => el.classList.add("is-in"));
       $$("[data-count]", root).forEach((el) => { el.textContent = `${el.dataset.count}${el.dataset.suf || ""}`; });
-      App.mobileImages?.prepare(root);
     } else {
     // 滚动出现
     const io = new IntersectionObserver((ents) => {
@@ -239,7 +255,7 @@
     const source = z.dataset.zoom || img.src;
     lbCap.textContent = z.dataset.cap || img.alt || "";
     lbImg.alt = lbCap.textContent;
-    if (App.isCompact()) App.mobileImages.set(lbImg, source, { eager: true, original: true });
+    if (App.isCompact() || App.isPhone()) App.mobileImages.set(lbImg, source, { eager: true, original: true });
     else lbImg.src = source;
     lbFocus = document.activeElement;
     lb.setAttribute("aria-hidden", "false");
@@ -280,7 +296,8 @@
   function mountProto(host) {
     const cfg = PROTOS[host.dataset.proto];
     if (!cfg) return;
-    let sel = 0, frame = null, magnified = true, positionOnStart = false;
+    const phone = App.isPhone() || App.isCompact();
+    let sel = 0, frame = null;
     const DW = cfg.width || 1280, DH = cfg.height || 800;
     host.classList.add("proto");
     host.innerHTML = `<dialog class="proto__player" aria-label="${cfg.title}">
@@ -295,11 +312,6 @@
       </div>
       ${cfg.entries.length > 1 ? `<div class="proto__tabs">${cfg.entries.map((en, i) => `<button data-i="${i}">${String(i + 1).padStart(2, "0")} ${en[1]}</button>`).join("")}</div>` : ""}
       <p class="proto__tip"></p>
-      <div class="proto__pan" hidden>
-        <button type="button" data-act="magnify" aria-pressed="true">缩至全图</button>
-        <label hidden>左右 <input type="range" min="0" value="0" aria-label="查看原型左右位置" data-axis="x"></label>
-        <label hidden>上下 <input type="range" min="0" value="0" aria-label="查看原型上下位置" data-axis="y"></label>
-      </div>
       <div class="proto__stage">
         <div class="proto__cover">
           ${cfg.poster ? `<img src="${cfg.poster}" alt="" loading="lazy" />` : ""}
@@ -307,19 +319,23 @@
             <span class="proto__live">● PROTOTYPE · 可交互</span>
             <strong>${cfg.title}</strong>
             <p>${cfg.intro}</p>
-            <button class="btn-solid" data-act="start">启动原型 ▶</button>
+            <button class="btn-solid" data-act="start">${phone ? "打开原型" : "启动原型"} ▶</button>
           </div>
         </div>
       </div>
       <p class="proto__note">原型中的数据、AI 回复与发布结果均为示例，不连接真实业务。</p></dialog>`;
     const stage = $(".proto__stage", host), tip = $(".proto__tip", host);
-    const player = $(".proto__player", host), pan = $(".proto__pan", host);
-    const maxButton = $('[data-act="max"]', host), magButton = $('[data-act="magnify"]', host);
-    if (App.isCompact()) $('[data-act="start"]', host).textContent = "全屏体验 ▶";
-    const panControls = $$("input[data-axis]", pan);
+    const player = $(".proto__player", host), maxButton = $('[data-act="max"]', host);
+    if (phone) $(".proto__tools", host).hidden = true;
     const canvas = document.createElement("div");
     canvas.className = "proto__canvas";
     const url = () => `prototypes/${cfg.file}.html${cfg.entries[sel][0] ? "?entry=" + cfg.entries[sel][0] : ""}`;
+    function openPhonePrototype() {
+      const link = new URL(url(), location.href);
+      link.searchParams.set("returnWork", current);
+      link.searchParams.set("returnProto", host.dataset.proto);
+      location.assign(link);
+    }
     function update() {
       tip.innerHTML = `<b>${String(sel + 1).padStart(2, "0")} / ${String(cfg.entries.length).padStart(2, "0")}</b> ${cfg.entries[sel][2]}`;
       $(".proto__url em", host).textContent = cfg.entries[sel][0] ? "?entry=" + cfg.entries[sel][0] : "";
@@ -331,41 +347,17 @@
     }
     function fit() {
       if (!frame) return;
-      const compact = App.isCompact();
-      const nativeMobile = compact && cfg.responsive;
-      pan.hidden = !compact || nativeMobile;
-      if (compact || player.open) stage.style.height = "";
+      if (player.open) stage.style.height = "";
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
       let s = Math.min(1, w / DW);
-      if (nativeMobile) s = 1;
-      else if (compact && magnified) s = Math.max(s, .68);
-      else if (compact || player.open) s = Math.min(s, h / DH);
-      const width = nativeMobile ? w : DW, height = nativeMobile ? h : DH;
-      frame.style.width = `${width}px`;
-      frame.style.height = `${height}px`;
+      if (player.open) s = Math.min(s, h / DH);
+      frame.style.width = `${DW}px`;
+      frame.style.height = `${DH}px`;
       frame.style.transform = `scale(${s})`;
-      canvas.style.width = `${width * s}px`;
-      canvas.style.height = `${height * s}px`;
-      if (!compact && !player.open) stage.style.height = `${DH * s}px`;
-      stage.classList.toggle("can-pan", compact && !nativeMobile && magnified);
-      if (positionOnStart) {
-        positionOnStart = false;
-        if (compact && !nativeMobile && magnified) {
-          stage.scrollLeft = (stage.scrollWidth - w) * (cfg.mobilePan ?? .5);
-        }
-      }
-      syncPan();
-    }
-    function syncPan() {
-      const maxX = stage.scrollWidth - stage.clientWidth, maxY = stage.scrollHeight - stage.clientHeight;
-      panControls.forEach((input) => {
-        const horizontal = input.dataset.axis === "x";
-        const max = horizontal ? maxX : maxY;
-        input.parentElement.hidden = max <= 1;
-        input.max = max;
-        input.value = horizontal ? stage.scrollLeft : stage.scrollTop;
-      });
+      canvas.style.width = `${DW * s}px`;
+      canvas.style.height = `${DH * s}px`;
+      if (!player.open) stage.style.height = `${DH * s}px`;
     }
     function start() {
       frame && frame.remove();
@@ -378,7 +370,6 @@
       canvas.replaceChildren(frame);
       stage.replaceChildren(canvas);
       stage.scrollLeft = stage.scrollTop = 0;
-      positionOnStart = true;
       host.classList.add("is-live");
       fit();
       App.lcd.say(`PROTO · ${cfg.entries[sel][1]} · LOADING`, 1600);
@@ -398,22 +389,14 @@
       if (b.dataset.i !== undefined) {
         sel = +b.dataset.i;
         update(); App.sound.key();
-        if (App.isCompact() && !player.open) expand();
-        start(); return;
+        if (!phone) start();
+        return;
       }
       const act = b.dataset.act;
       if (act === "start" || act === "reset") {
         App.sound.key();
-        if (App.isCompact() && !player.open) expand();
-        start();
-      }
-      if (act === "magnify") {
-        magnified = !magnified;
-        magButton.textContent = magnified ? "缩至全图" : "放大操作";
-        magButton.setAttribute("aria-pressed", String(magnified));
-        stage.scrollLeft = stage.scrollTop = 0;
-        positionOnStart = magnified;
-        fit();
+        if (phone) openPhonePrototype();
+        else start();
       }
       if (act === "max") {
         App.sound.key();
@@ -426,22 +409,11 @@
       host.classList.remove("is-max");
       host.style.minHeight = "";
       maxButton.textContent = "⤢ 全屏";
-      if (App.isCompact() && frame) {
-        frame = null;
-        stage.innerHTML = cover;
-        host.classList.remove("is-live");
-        stage.classList.remove("can-pan");
-        pan.hidden = true;
-      }
       requestAnimationFrame(fit);
     });
     player.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && player.open) { e.preventDefault(); player.close(); }
     });
-    panControls.forEach((input) => input.addEventListener("input", () => {
-      stage[input.dataset.axis === "x" ? "scrollLeft" : "scrollTop"] = input.valueAsNumber;
-    }));
-    stage.addEventListener("scroll", syncPan, { passive: true });
     const resize = new ResizeObserver(fit);
     resize.observe(stage);
     players.add(() => {
@@ -450,19 +422,15 @@
       frame?.remove();
       frame = null;
     });
-    const cover = stage.innerHTML;
-    host.startAt = (entryKey) => { // 外部调用：直接跳到某个场景
+    host.selectEntry = (entryKey) => {
       const i = cfg.entries.findIndex((en) => en[0] === entryKey);
       if (i >= 0) sel = i;
       update();
-      if (App.isCompact()) {
-        App.scrollToWorkContent(host, 90);
-        if (!player.open) expand();
-        start();
-      } else {
-        start();
-        App.scrollToWorkContent(host, 90);
-      }
+    };
+    host.startAt = (entryKey) => { // 外部调用：直接跳到某个场景
+      host.selectEntry(entryKey);
+      if (!phone) start();
+      App.scrollToWorkContent(host, 90);
     };
     update();
   }

@@ -1,6 +1,28 @@
 /* Portfolio entry points only; original prototype interactions remain intact. */
 (() => {
-  const entry = new URLSearchParams(location.search).get('entry');
+  const params = new URLSearchParams(location.search);
+  const entry = params.get('entry');
+  const work = params.get('returnWork');
+  const proto = params.get('returnProto');
+  if (window === top && /^0[1-5]$/.test(work) && /^[a-z-]+$/.test(proto)) {
+    const portfolio = new URL('../index.html?skip', location.href);
+    portfolio.searchParams.set('work', work);
+    portfolio.searchParams.set('proto', proto);
+    if (entry) portfolio.searchParams.set('entry', entry);
+    const bar = document.createElement('nav');
+    bar.className = 'portfolio-return';
+    bar.setAttribute('aria-label', '作品集导航');
+    const back = document.createElement('a');
+    back.href = portfolio.href;
+    back.textContent = '← 返回作品集';
+    bar.append(back);
+    if (document.querySelector('meta[data-portrait-width]')) {
+      const hint = document.createElement('span');
+      hint.textContent = '横握手机可放大操作界面';
+      bar.append(hint);
+    }
+    document.body.prepend(bar);
+  }
   try {
     if (location.pathname.endsWith('tianyan-onboarding.html')) {
       if (entry === 'scene') nextPhase(2);

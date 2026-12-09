@@ -247,14 +247,28 @@
       /* 功能架构：悬停聚焦相连模块 */
       const arch = $("#zmArch");
       const nodes = $$(".zm-node");
-      nodes.forEach((n) => {
-        n.addEventListener("mouseenter", () => {
-          const links = n.dataset.link.split(" ");
-          arch.classList.add("is-focus");
-          nodes.forEach((m) => m.classList.toggle("is-on", m === n || links.includes(m.dataset.key)));
+      const focus = (node) => {
+        const links = node ? node.dataset.link.split(" ") : [];
+        arch.classList.toggle("is-focus", !!node);
+        nodes.forEach((n) => n.classList.toggle("is-on", n === node || links.includes(n.dataset.key)));
+      };
+      if (App.isPhone() || App.isCompact()) {
+        let selected = null;
+        $(".zm-arch__hint", arch).textContent = "点按任意模块，查看与它直接相连的模块 · 全局入口：设置 · 通知 · 账号";
+        nodes.forEach((n) => {
+          n.setAttribute("aria-pressed", "false");
+          n.addEventListener("click", () => {
+            selected = selected === n ? null : n;
+            focus(selected);
+            nodes.forEach((m) => m.setAttribute("aria-pressed", String(m === selected)));
+          });
         });
-        n.addEventListener("mouseleave", () => { arch.classList.remove("is-focus"); nodes.forEach((m) => m.classList.remove("is-on")); });
-      });
+      } else {
+        nodes.forEach((n) => {
+          n.addEventListener("mouseenter", () => focus(n));
+          n.addEventListener("mouseleave", () => focus(null));
+        });
+      }
 
       /* 色板：点击复制 */
       $$(".zm-swatch").forEach((s) => s.addEventListener("click", async () => {

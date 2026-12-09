@@ -46,12 +46,13 @@
 
   /* ---------------- 光标：小圆点 + 跟随圆环 + 动作提示 ---------------- */
   const cur = $("#cursor"), ring = cur.querySelector(".cursor__ring"), dotEl = cur.querySelector(".cursor__dot"), label = $("#cursorLabel");
-  const compact = matchMedia("(max-width: 640px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse)");
+  const compact = matchMedia("(max-width: 640px)");
   App.isCompact = () => compact.matches;
+  App.isPhone = () => document.documentElement.classList.contains("is-phone");
   let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my;
   App.pointer = { x: -999, y: -999 };
   addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" && compact.matches) return;
+    if (e.pointerType !== "mouse" && (compact.matches || App.isPhone())) return;
     mx = e.clientX; my = e.clientY; App.pointer.x = mx; App.pointer.y = my;
   }, { passive: true });
   document.addEventListener("pointerleave", () => { App.pointer.x = App.pointer.y = -999; });
@@ -63,7 +64,7 @@
     ["[data-copy]", "COPY"], ["[data-hover=bird]", "PUSH"], [".toggle", "SWITCH"], ["a, button", ""],
   ];
   document.addEventListener("pointerover", (e) => {
-    if (compact.matches) return;
+    if (compact.matches || App.isPhone()) return;
     let hit = null, text = "";
     for (const [sel, t] of HINTS) { const el = e.target.closest(sel); if (el) { hit = el; text = t; break; } }
     const bird = !!(hit && hit.matches("[data-hover=bird]"));
@@ -76,7 +77,7 @@
   });
   (function loop() {
     requestAnimationFrame(loop);
-    if (compact.matches) return;
+    if (compact.matches || App.isPhone()) return;
     rx += (mx - rx) * 0.2; ry += (my - ry) * 0.2;
     // 整体跟着鼠标走（圆点无延迟），圆环用 translate 叠加一个"拖尾"偏移
     cur.style.transform = `translate(${mx}px, ${my}px)`;
@@ -119,8 +120,10 @@
   const ORDER = keys.map((k) => ({ go: k.dataset.go, work: k.dataset.work || null }));
   const WORK_NAMES = { "01": "ZMIND", "02": "PROMPT BRIEF", "03": "LANYUN · 蓝耘", "04": "KAIHUA · 开化寻踪", "05": "SHOWER ENJOYMENT" };
   let chIndex = 0;
+  let activeSection = "home";
 
   function setMobileActive(go) {
+    activeSection = go;
     mobileLinks.forEach((link) => {
       if (link.dataset.mobileGo === go) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -216,6 +219,12 @@
   $$(".view").forEach((v) => io.observe(v));
   const sections = $$(".view", scroller);
   let navFrame = 0;
+  addEventListener("portfolio-layoutchange", () => {
+    if (App.isWorkOpen?.() || !document.body.classList.contains("is-booted")) return;
+    const target = document.getElementById(activeSection);
+    if (App.isCompact()) App.mobileScrollTo(target);
+    else scroller.scrollTo({ top: target.offsetTop, behavior: "instant" });
+  });
   addEventListener("scroll", () => {
     if (!compact.matches || App.isWorkOpen?.() || navFrame) return;
     navFrame = requestAnimationFrame(() => {
@@ -304,7 +313,7 @@
   /* ---------------- 音效开关 ---------------- */
   const snd = $("#sndToggle");
   const mobileSound = $("#mobileSound");
-  if (compact.matches) {
+  if (compact.matches || App.isPhone()) {
     App.sound.on = false;
     mobileSound.setAttribute("aria-pressed", "false");
     snd.setAttribute("aria-pressed", "false");

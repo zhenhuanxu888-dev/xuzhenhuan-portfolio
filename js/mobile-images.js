@@ -4,6 +4,7 @@
   const data = window.MOBILE_IMAGE_DATA;
   const jobs = new WeakMap();
   const pending = new Set();
+  const usePhoneImages = () => App.isCompact() || App.isPhone();
   let timer;
   function checkImages() {
     if (!pending.size || timer) return;
@@ -23,7 +24,7 @@
   document.addEventListener("click", checkImages);
 
   function set(img, source, { eager = false, original = false } = {}) {
-    if (!App.isCompact() || !source) { if (source) img.src = source; return; }
+    if (!usePhoneImages() || !source) { if (source) img.src = source; return; }
     const same = jobs.get(img);
     if (same?.source === source) return;
     same?.dispose();
@@ -55,7 +56,7 @@
       start() {
         mark("loading");
         img.loading = "eager";
-        img.src = App.isCompact() ? candidate : source;
+        img.src = candidate;
         if (img.complete && img.naturalWidth) onLoad();
       },
     };
@@ -74,7 +75,7 @@
   App.mobileImages = {
     set,
     prepare(root) {
-      if (!App.isCompact()) return;
+      if (!usePhoneImages()) return;
       root.querySelectorAll("img[src]").forEach((img) => {
         const source = img.getAttribute("src");
         if (data[source] && !img.classList.contains("tone")) set(img, source, { eager: !!img.closest(".home__letter") });

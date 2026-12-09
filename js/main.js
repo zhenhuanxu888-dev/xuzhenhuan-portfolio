@@ -12,6 +12,11 @@
     App.lcd.base("HOME · 首页");
     App.lcd.say("POWER ON · RENDERING SWALLOW", 2400);
     App.go("home", null, { silentSwitch: true });
+    const params = new URLSearchParams(location.search);
+    const work = params.get("work");
+    if (Object.hasOwn(App.WORK_PAGES, work) && params.has("proto")) {
+      App.openWork(work, { proto: params.get("proto"), entry: params.get("entry") });
+    }
     if (App.isCompact()) {
       App.bird.ready.then(() => App.bird.assemble());
       return;
