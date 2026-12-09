@@ -7,7 +7,8 @@
   const name = $(".home__name");
   name.dataset.text = "徐祯焕";
 
-  App.boot = async function () {
+  App.boot = async function ({ animate = !App.isCompact() } = {}) {
+    document.body.classList.toggle("is-crt-boot", animate);
     document.body.classList.add("is-booted");
     App.lcd.base("HOME · 首页");
     App.lcd.say("POWER ON · RENDERING SWALLOW", 2400);
@@ -17,12 +18,13 @@
     if (Object.hasOwn(App.WORK_PAGES, work) && params.has("proto")) {
       App.openWork(work, { proto: params.get("proto"), entry: params.get("entry") });
     }
-    if (App.isCompact()) {
-      App.bird.ready.then(() => App.bird.assemble());
+    if (!animate) {
+      App.bird.ready.then(() => App.bird.assemble(false));
       return;
     }
-    setTimeout(() => App.bird.assemble(), 250);
+    App.bird.ready.then(() => setTimeout(() => App.bird.assemble(true), 250));
     App.scramble(name, "徐祯焕", { duration: 1400, keepNodes: true });
+    if (App.isCompact()) return;
     const lines = $$(".home__term p");
     await App.sleep(500);
     for (const p of lines) await App.type(p, p.dataset.type, 26);

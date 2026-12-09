@@ -88,42 +88,28 @@
   /* ---------------- 换台噪点 ---------------- */
   const noise = $("#noise"), nctx = noise.getContext("2d");
   noise.width = 200; noise.height = 112;
-  let noiseRaf = 0, phoneSwitchTimer;
-  function paintNoise(grayscale = false) {
+  let noiseRaf = 0, noiseTimer;
+  function drawNoise() {
     const img = nctx.createImageData(noise.width, noise.height);
     for (let i = 0; i < img.data.length; i += 4) {
       const v = Math.random() * 255;
-      img.data[i] = grayscale ? v : 255;
-      img.data[i + 1] = grayscale ? v : v * 0.6 + 100;
-      img.data[i + 2] = grayscale ? v : v * 0.8 + 120;
-      img.data[i + 3] = 255;
+      img.data[i] = 255; img.data[i + 1] = v * 0.6 + 100; img.data[i + 2] = v * 0.8 + 120; img.data[i + 3] = 255;
     }
     nctx.putImageData(img, 0, 0);
-  }
-  function drawNoise() {
-    paintNoise();
     noiseRaf = requestAnimationFrame(drawNoise);
   }
   App.channelSwitch = function (cb) {
-    if (App.isPhone() || compact.matches) {
-      if (!App.reduced && nctx) {
-        clearTimeout(phoneSwitchTimer);
-        screen.classList.remove("is-phone-switching");
-        void noise.offsetWidth;
-        paintNoise(true);
-        screen.classList.add("is-phone-switching");
-        phoneSwitchTimer = setTimeout(() => screen.classList.remove("is-phone-switching"), 360);
-      }
-      App.sound.channel();
-      cb?.();
-      return;
-    }
+    const phone = App.isPhone();
+    if ((compact.matches && !phone) || (phone && App.reduced)) { cb?.(); return; }
     screen.classList.remove("is-switching"); void screen.offsetWidth;
     screen.classList.add("is-switching");
     App.sound.channel();
-    cancelAnimationFrame(noiseRaf); drawNoise();
-    setTimeout(() => cb && cb(), 90);
-    setTimeout(() => { cancelAnimationFrame(noiseRaf); screen.classList.remove("is-switching"); }, 600);
+    cancelAnimationFrame(noiseRaf);
+    if (nctx) drawNoise();
+    if (compact.matches) cb?.();
+    else setTimeout(() => cb?.(), 90);
+    clearTimeout(noiseTimer);
+    noiseTimer = setTimeout(() => { cancelAnimationFrame(noiseRaf); screen.classList.remove("is-switching"); }, 600);
   };
 
   /* ---------------- 导航 ---------------- */
@@ -169,13 +155,14 @@
       scroller.style.scrollBehavior = "auto";
       scroller.scrollTop = target.offsetTop;
       scroller.style.scrollBehavior = "";
+      if (work && App.isPhone()) App.works?.focus(work);
     };
     if (silentSwitch) jump(); else App.channelSwitch(jump);
     if (idx >= 0) setActive(idx);
     else setMobileActive(go);
     if (work) {
       if (!quiet) App.lcd.say(`CH ${work} · ${WORK_NAMES[work]}`, 2200, true);
-      if (!compact.matches) setTimeout(() => App.works && App.works.focus(work), 160);
+      if (!compact.matches && !App.isPhone()) setTimeout(() => App.works && App.works.focus(work), 160);
     }
   };
   /* 按第 i 个频道：作品键 → 打开作品详情；其它键 → 跳到对应板块 */
@@ -186,7 +173,13 @@
   };
   App.setActiveWork = (id) => setActive(ORDER.findIndex((o) => o.work === id));
   keys.forEach((k, i) => {
-    k.addEventListener("click", () => { App.sound.key(); App.activate(i); });
+    k.addEventListener("click", () => {
+      if (App.isPhone()) {
+        k.classList.add("is-press");
+        setTimeout(() => k.classList.remove("is-press"), 120);
+      }
+      App.sound.key(); App.activate(i);
+    });
   });
   mobileLinks.forEach((link) => link.addEventListener("click", () => {
     App.go(link.dataset.mobileGo);

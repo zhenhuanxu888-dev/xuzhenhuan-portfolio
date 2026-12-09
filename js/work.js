@@ -8,7 +8,7 @@
   const nav = $("#wvNav"), title = $("#wvTitle"), prog = $("#wvProgress");
   const mainScroll = $("#screenScroll"), chapterButton = $("#wvChapters");
   const PAGES = (App.WORK_PAGES = {});
-  let current = null;
+  let current = null, revealObserver;
   let mobileReturn = null, chapters = [], activeChapter = null, mobileChapter = null;
   // 元素在作品频道滚动容器里的位置
   const topOf = (el) => el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
@@ -38,6 +38,7 @@
         const y = App.mobileHeaderHeight() + 24;
         mobileReturn = rect.top <= y && rect.bottom > y ? window.scrollY : null;
       }
+      revealObserver?.disconnect();
       current = id;
       stopProtos();
       mainScroll.inert = true;
@@ -64,27 +65,32 @@
       App.setActiveWork && App.setActiveWork(id);
     });
   };
-  function close(silent) {
+  function close(silent, onClosed) {
     if (!current) return;
     const id = current;
     const done = () => {
       setChaptersOpen(false);
       mainScroll.inert = false;
       chapIO?.disconnect();
+      revealObserver?.disconnect();
       wv.hidden = true; body.innerHTML = ""; current = null;
       document.body.classList.remove("is-work-open");
       chapters = [];
       stopProtos();
       App.lcd.base("LS ./WORKS · 作品目录");
+      onClosed?.(id);
     };
     if (silent) done(); else { App.sound.key(); App.channelSwitch(done); }
     return id;
   }
   App.closeWork = close;
   $("#wvBack").addEventListener("click", () => {
+    if (App.isPhone() || App.isCompact()) {
+      close(false, (id) => App.go("works", id, { silentSwitch: true, mobileY: mobileReturn }));
+      return;
+    }
     const id = close();
-    if (App.isCompact()) App.go("works", id, { silentSwitch: true, mobileY: mobileReturn });
-    else setTimeout(() => App.go("works", id, { silentSwitch: true }), 120);
+    setTimeout(() => App.go("works", id, { silentSwitch: true }), 120);
   });
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !current || $(".proto.is-max") || $("#lightbox.is-on")) return;
@@ -200,24 +206,27 @@
   /* ---------- 通用组件挂载 ---------- */
   function mountCommon(root) {
     App.mobileImages?.prepare(root);
-    if (App.isCompact()) {
+    const phone = App.isPhone();
+    if (App.isCompact() && (!phone || App.reduced)) {
       $$("[data-reveal]", root).forEach((el) => el.classList.add("is-in"));
       $$("[data-count]", root).forEach((el) => { el.textContent = `${el.dataset.count}${el.dataset.suf || ""}`; });
     } else {
-    // 滚动出现
-    const io = new IntersectionObserver((ents) => {
-      let k = 0;
-      ents.forEach((e) => {
-        if (!e.isIntersecting) return;
-        e.target.style.setProperty("--rd", (k++ * 0.08).toFixed(2) + "s");
-        e.target.classList.add("is-in"); io.unobserve(e.target);
-        const t = e.target.querySelector("[data-scramble]");
-        if (t) App.scramble(t, t.textContent, { duration: 800 });
-        const c = e.target.querySelectorAll("[data-count]");
-        c.forEach(countUp);
-      });
-    }, { root: scroller, threshold: 0.12 });
-    $$("[data-reveal]", root).forEach((el) => io.observe(el));
+      // 手机页面旋转时，视口观察器继续跟踪原有内容。
+      const io = new IntersectionObserver((ents) => {
+        let k = 0;
+        ents.forEach((e) => {
+          if (!e.isIntersecting || !e.target.isConnected) return;
+          e.target.style.setProperty("--rd", ((phone ? Math.min(k, 3) : k) * 0.08).toFixed(2) + "s");
+          k++;
+          e.target.classList.add("is-in");
+          io.unobserve(e.target);
+          const t = e.target.querySelector("[data-scramble]");
+          if (t) App.scramble(t, t.textContent, { duration: 800 });
+          e.target.querySelectorAll("[data-count]").forEach(countUp);
+        });
+      }, { root: phone ? null : scroller, threshold: phone ? 0 : 0.12 });
+      revealObserver = io;
+      $$("[data-reveal]", root).forEach((el) => io.observe(el));
     }
     $$("[data-proto]", root).forEach(mountProto);
     $$("[data-compare]", root).forEach(mountCompare);

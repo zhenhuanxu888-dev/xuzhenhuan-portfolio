@@ -30,28 +30,36 @@
   }
 
   async function bootLog() {
+    const compact = App.isCompact();
+    const pause = (ms) => sleep(compact ? ms * .6 : ms);
     const out = [];
     const write = (html) => { out.push(html); term.innerHTML = out.join("\n"); };
     const rewrite = (html) => { out[out.length - 1] = html; term.innerHTML = out.join("\n"); };
-    await sleep(500);
+    await pause(500);
     write('<span class="hl">RI-2026</span> render instrument · boot sequence');
-    await sleep(260);
+    await pause(260);
     write("&gt; mount ./portfolio ............ ");
-    await sleep(240); rewrite("&gt; mount ./portfolio ............ <span class='ok'>ok</span>");
+    await pause(240); rewrite("&gt; mount ./portfolio ............ <span class='ok'>ok</span>");
     write("&gt; load swallow.bmp ............. ");
-    await App.bird.ready; await sleep(160);
+    await App.bird.ready; await pause(160);
     rewrite("&gt; load swallow.bmp ............. <span class='ok'>ok</span>");
     write("&gt; load works[05] ............... 0/" + ASSETS.length);
-    let n = 0;
-    await Promise.all(ASSETS.map((a) => preload(a).then(() => rewrite(`&gt; load works[05] ............... ${++n}/${ASSETS.length}`))));
-    rewrite("&gt; load works[05] ............... <span class='ok'>ok</span>");
-    await sleep(200);
+    let n = 0, counting = true;
+    const assetsReady = Promise.all(ASSETS.map((a) => preload(a).then(() => {
+      n++;
+      if (counting) rewrite(`&gt; load works[05] ............... ${n}/${ASSETS.length}`);
+    })));
+    if (compact) await Promise.race([assetsReady, sleep(900)]);
+    else await assetsReady;
+    counting = false;
+    rewrite(n === ASSETS.length ? "&gt; load works[05] ............... <span class='ok'>ok</span>" : "&gt; load works[05] ............... loading");
+    await pause(200);
     write('&gt; render( <span class="hl">"徐祯焕的作品集"</span>, style = <span class="hl">"ascii · halftone"</span> )');
     write("");
     for (let i = 0; i <= 10; i++) {
       rewrite(`<span class="bar">[${"#".repeat(i)}${".".repeat(10 - i)}]</span> ${i * 10}% rendered`);
       App.sound.tick(0.4);
-      await sleep(70 + Math.random() * 60);
+      await pause(70 + Math.random() * 60);
     }
     write("&gt; standby · 等待开机");
   }
@@ -87,7 +95,7 @@
     loader.classList.add("is-on");
     if (!reducedOnPhone) await sleep(620);
     document.body.classList.remove("is-loading");
-    App.boot();
+    App.boot({ animate: !reducedOnPhone && (!compact || App.isPhone()) });
     if (!reducedOnPhone) await sleep(300);
     loader.classList.add("is-gone");
   }
@@ -129,11 +137,11 @@
     if (/[?&]skip/.test(location.search)) {
       loader.classList.add("is-gone");
       document.body.classList.remove("is-loading");
-      if (App.isCompact()) { App.boot(); return; }
+      if (App.isPhone() || App.isCompact()) { App.boot({ animate: false }); return; }
       await App.bird.ready; App.boot(); return;
     }
     drawCord();
-    if (App.isCompact()) {
+    if (App.isCompact() && (!App.isPhone() || App.reduced)) {
       term.textContent = "RI-2026 · 作品集";
       onReady();
       return;

@@ -217,6 +217,7 @@
       /* ---------- 卡牌翻面 ---------- */
       $$(".kh-flip").forEach((card) => card.addEventListener("click", () => {
         const flipped = card.classList.toggle("is-back");
+        if (App.isPhone()) card.classList.add("has-flipped");
         card.setAttribute("aria-pressed", String(flipped));
         card.querySelector(".kh-flip__cue span:last-child").textContent = flipped ? "返回正面" : "翻看背面";
         App.sound.knob();

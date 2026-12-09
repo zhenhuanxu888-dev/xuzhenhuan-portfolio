@@ -3,22 +3,24 @@
   const App = window.App;
   const { $, $$ } = App;
   const scroller = $("#screenScroll");
+  const phone = App.isPhone();
 
   /* ---------- 滚动出现：同一批进入视口的元素依次错开 ---------- */
   const revealIO = new IntersectionObserver((ents) => {
-    if (App.isCompact()) return;
+    if (App.isCompact() && (!phone || App.reduced)) return;
     let k = 0;
     ents.forEach((e) => {
       if (!e.isIntersecting) return;
       const el = e.target;
-      el.style.setProperty("--rd", (k++ * 0.09).toFixed(2) + "s");
+      el.style.setProperty("--rd", ((phone ? Math.min(k, 3) : k) * 0.09).toFixed(2) + "s");
+      k++;
       el.classList.add("is-in");
       revealIO.unobserve(el);
       // 板块标题：乱码解码
       const t = el.querySelector(".sec-title [data-scramble]");
       if (t) setTimeout(() => App.scramble(t, t.textContent, { duration: 900 }), 150);
     });
-  }, { root: scroller, threshold: 0.12 });
+  }, { root: phone ? null : scroller, threshold: phone ? 0 : 0.12 });
   $$("[data-reveal]").forEach((el) => revealIO.observe(el));
 
   /* ---------- 肖像：圆形"显影镜头" ---------- */
@@ -66,9 +68,9 @@
   let wi = 0, wTimer = null;
   new IntersectionObserver((e) => {
     clearInterval(wTimer);
-    if (App.isCompact() || !e[0].isIntersecting) return;
+    if ((phone && App.reduced) || (App.isCompact() && !phone) || !e[0].isIntersecting) return;
     wTimer = setInterval(() => { wi = (wi + 1) % WORDS.length; App.scramble(word, WORDS[wi], { duration: 700 }); }, 3200);
-  }, { root: scroller, threshold: 0.4 }).observe(word);
+  }, { root: phone ? null : scroller, threshold: 0.4 }).observe(word);
 
   /* ---------- 联系卡片：复制反馈 ---------- */
   $$(".ccard[data-copy]").forEach((c) => c.addEventListener("click", () => {

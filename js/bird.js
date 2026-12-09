@@ -14,10 +14,11 @@
   const RAMP = " .·:-~=+*<>{}%#@";
   const CFG = { contrast: 1.5, gamma: 1.0, cutoff: 0.08, dissolve: [0.05, 0.3], cols: 112 };
   const EYE = [0.772, 0.372]; // 燕子眼睛在原图中的相对位置
+  const phone = App.isPhone();
 
   let W = 0, H = 0, dpr = 1, cell = 6, parts = [], fit = null, lumGrid = null;
   let state = "idle", t0 = 0, visible = true, colors = null, atlas = null;
-  let lastBurst = null, settledFrames = 0, lastIdleDraw = 0;
+  let lastBurst = null, settledFrames = 0, lastIdleDraw = 0, lastPhoneFrame = 0;
 
   const img = new Image();
   img.src = window.BIRD_DATA;
@@ -157,7 +158,12 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
-    if (App.isCompact() || !visible || state === "idle" || !parts.length || !atlas) return;
+    if (!visible || state === "idle" || !parts.length || !atlas) return;
+    if (App.isCompact() && !phone) return;
+    if (phone) {
+      if (App.reduced || now - lastPhoneFrame < 30) return;
+      lastPhoneFrame = now;
+    }
     const t = now - t0;
     const r = cv.getBoundingClientRect();
     const mx = App.pointer.x - r.left, my = App.pointer.y - r.top;
@@ -219,7 +225,7 @@
   }
   requestAnimationFrame(frame);
 
-  new IntersectionObserver((e) => (visible = e[0].isIntersecting), { root: document.getElementById("screenScroll") }).observe(wrap);
+  new IntersectionObserver((e) => (visible = e[0].isIntersecting), { root: phone ? null : document.getElementById("screenScroll") }).observe(wrap);
   function still() {
     parts.forEach((p) => { p.x = p.tx; p.y = p.ty; p.hide = false; });
     draw();
@@ -227,7 +233,7 @@
   const resizeBird = () => { clearTimeout(build._t); build._t = setTimeout(() => {
     if (App.isCompact() && wrap.clientWidth === W && wrap.clientHeight === H) return;
     build();
-    if (state !== "idle") { if (App.isCompact()) still(); else draw(); }
+    if (state === "live") { if (App.isCompact()) still(); else draw(); }
   }, 150); };
   addEventListener("resize", resizeBird);
   if (App.isPhone()) new ResizeObserver(resizeBird).observe(wrap);
@@ -248,11 +254,12 @@
 
   App.bird = {
     ready,
-    assemble() {
+    assemble(animate = !App.isCompact()) {
       if (!lumGrid) readLum();
       build();
-      if (App.isCompact()) { state = "live"; still(); return; }
-      state = App.reduced ? "live" : "intro"; t0 = performance.now(); settledFrames = 0;
+      state = animate && !App.reduced ? "intro" : "live";
+      if (state === "live") still();
+      t0 = performance.now(); settledFrames = 0;
     },
     recolor() { if (!lumGrid) return; makeColors(); if (state !== "idle") draw(); },
   };

@@ -1,17 +1,12 @@
 .mobile-only { display: none; }
 .proto__tools[hidden] { display: none; }
 
-.screen.is-phone-switching .screen__noise {
-  display: block;
-  mix-blend-mode: normal;
-  animation: phoneChannel .34s steps(5, end) both;
-}
-@keyframes phoneChannel {
-  0% { opacity: .5; clip-path: inset(0); }
-  38% { opacity: .42; clip-path: inset(25% 0 27%); }
-  75% { opacity: .22; clip-path: inset(61% 0 17%); }
-  100% { opacity: 0; clip-path: inset(72% 0 18%); }
-}
+.is-phone-wide .screen.is-switching .wv__scroll { animation: chShake .55s var(--ease); }
+.is-phone .is-booted:not(.is-crt-boot) :is(.home__id > *, .home__foot, .hud) { transition: none; }
+.is-phone .is-booted:not(.is-crt-boot) .home__letter { animation: none; clip-path: none; }
+.is-phone .is-booted:not(.is-crt-boot) .home__foot .px-icon .on { animation: none; opacity: 1; }
+.is-phone .chan:active { transform: translateY(2px); border-color: var(--pink); }
+.is-phone .wcard:active .wcard__img { transform: scale(.98); outline-color: var(--pink); }
 
 @media (max-width: 640px) {
   :root { --top-h: 42px; --console-h: 55px; --mobile-top: calc(var(--top-h) + env(safe-area-inset-top)); --mobile-bottom: calc(var(--console-h) + env(safe-area-inset-bottom)); }
@@ -30,13 +25,18 @@
   .screen__scroll { position: static; inset: auto; overflow: visible; scroll-behavior: auto; }
   .is-work-open .screen__scroll { display: none; }
   .screen__fx, .screen__noise, .screen__progress { display: none; }
-  .screen.is-phone-switching .screen__noise {
+  .is-phone .screen.is-switching .screen__noise {
+    display: block;
     position: fixed;
     inset: var(--mobile-top) auto auto env(safe-area-inset-left);
     width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
     height: calc(100dvh - var(--mobile-top) - var(--mobile-bottom));
+    mix-blend-mode: normal;
+    filter: opacity(.42);
   }
-  [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .is-phone .screen.is-switching .screen__scroll { animation: none; }
+  .is-phone .screen.is-switching :is(.home__id, .sec-head, .wv__title, .wv__body > header) { animation: chShakePortrait .55s var(--ease); }
+  html:not(.is-phone) [data-reveal] { opacity: 1; transform: none; transition: none; }
   .mobile-settings { display: flex; flex: none; align-items: center; gap: 4px; }
   .mobile-settings button { min-width: 44px; min-height: 36px; padding: 2px 5px; color: #624857; font-size: 12px; }
   .mobile-settings button[aria-pressed="true"] { color: #ac1157; font-weight: 700; }
@@ -71,9 +71,9 @@
   .home__role i { margin: 0 .23em; }
   .home__school { margin-top: 5px; font-size: 12px; line-height: 1.55; }
   .home__bird { position: relative; inset: auto; width: 96%; height: clamp(116px, 36vw, 186px); margin-inline: auto; opacity: 1; }
-  .is-booted :is(.home__id > *, .home__foot, .hud) { transition: none; }
-  .is-booted .home__letter { animation: none; clip-path: none; }
-  .is-booted .home__foot .px-icon .on { animation: none; opacity: 1; }
+  html:not(.is-phone) .is-booted :is(.home__id > *, .home__foot, .hud) { transition: none; }
+  html:not(.is-phone) .is-booted .home__letter { animation: none; clip-path: none; }
+  html:not(.is-phone) .is-booted .home__foot .px-icon .on { animation: none; opacity: 1; }
   .home__foot { margin: 0 6%; padding: 9px 0 15px; }
   .home__works { gap: 3px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .chan { min-height: 59px; padding: 4px 1px; justify-content: start; border-color: var(--line); background: color-mix(in srgb, var(--paper) 84%, transparent); }
@@ -200,6 +200,9 @@
   .kh-flip__turn > span { backface-visibility: visible; -webkit-backface-visibility: visible; }
   .kh-flip__back, .kh-flip:hover .kh-flip__lift { transform: none; }
   .kh-flip__front::after, .kh-flip:not(.is-back) .kh-flip__back, .kh-flip.is-back .kh-flip__front { display: none; }
+  .is-phone .kh-flip:active .kh-flip__lift { transform: translateY(3px); }
+  .is-phone .kh-flip.has-flipped.is-back .kh-flip__back,
+  .is-phone .kh-flip.has-flipped:not(.is-back) .kh-flip__front { animation: khTouchFlip .38s var(--ease); }
   .sh-hero { min-height: auto; gap: 20px; padding: 28px 0; }
   .sh-hero__title { font-size: clamp(47px, 13.8vw, 78px); }
   .sh-ptabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -222,6 +225,21 @@
   .mobile-image-box[data-media-state="loading"]::after, .mobile-image-box[data-media-state="error"]::after { content: "图片加载中…"; position: absolute; z-index: 1; top: 50%; left: 50%; max-width: 85%; transform: translate(-50%, -50%); padding: 6px 9px; background: var(--w-bg, var(--paper)); color: var(--w-ink2, var(--ink-2)); border-radius: 5px; font-size: 11px; white-space: nowrap; pointer-events: none; }
   .mobile-image-box[data-media-state="error"]::after { content: "图片加载失败"; }
   .sh-phone__screen[data-media-state="loading"] .sh-phone__controls { pointer-events: none; }
+}
+
+@keyframes chShakePortrait {
+  0% { transform: translateX(5px) skewX(-1deg); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(2px); }
+  100% { transform: none; }
+}
+@keyframes khTouchFlip {
+  0% { transform: scaleX(.16); opacity: .6; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .is-phone [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
 
 .is-phone-wide { --console-h: 70px; --gap: 9px; -webkit-text-size-adjust: 100%; }
