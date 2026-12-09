@@ -76,21 +76,19 @@
     if (powered) return;
     powered = true;
     mobilePower.disabled = true;
-    if (App.isCompact()) {
-      loader.classList.add("is-gone");
-      document.body.classList.remove("is-loading");
-      App.boot();
-      App.sound.power();
-      return;
+    const compact = App.isCompact();
+    const reducedOnPhone = (compact || App.isPhone()) && App.reduced;
+    if (!compact) App.sound.unlock();
+    App.sound.power();
+    if (!compact && !reducedOnPhone) {
+      setPull(-40, true); // 线弹回
+      await sleep(120);
     }
-    App.sound.unlock(); App.sound.power();
-    setPull(-40, true); // 线弹回
-    await sleep(120);
     loader.classList.add("is-on");
-    await sleep(620);
+    if (!reducedOnPhone) await sleep(620);
     document.body.classList.remove("is-loading");
     App.boot();
-    await sleep(300);
+    if (!reducedOnPhone) await sleep(300);
     loader.classList.add("is-gone");
   }
 

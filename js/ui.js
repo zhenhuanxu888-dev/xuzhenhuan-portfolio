@@ -88,18 +88,36 @@
   /* ---------------- 换台噪点 ---------------- */
   const noise = $("#noise"), nctx = noise.getContext("2d");
   noise.width = 200; noise.height = 112;
-  let noiseRaf = 0;
-  function drawNoise() {
+  let noiseRaf = 0, phoneSwitchTimer;
+  function paintNoise(grayscale = false) {
     const img = nctx.createImageData(noise.width, noise.height);
     for (let i = 0; i < img.data.length; i += 4) {
       const v = Math.random() * 255;
-      img.data[i] = 255; img.data[i + 1] = v * 0.6 + 100; img.data[i + 2] = v * 0.8 + 120; img.data[i + 3] = 255;
+      img.data[i] = grayscale ? v : 255;
+      img.data[i + 1] = grayscale ? v : v * 0.6 + 100;
+      img.data[i + 2] = grayscale ? v : v * 0.8 + 120;
+      img.data[i + 3] = 255;
     }
     nctx.putImageData(img, 0, 0);
+  }
+  function drawNoise() {
+    paintNoise();
     noiseRaf = requestAnimationFrame(drawNoise);
   }
   App.channelSwitch = function (cb) {
-    if (compact.matches) { cb?.(); return; }
+    if (App.isPhone() || compact.matches) {
+      if (!App.reduced && nctx) {
+        clearTimeout(phoneSwitchTimer);
+        screen.classList.remove("is-phone-switching");
+        void noise.offsetWidth;
+        paintNoise(true);
+        screen.classList.add("is-phone-switching");
+        phoneSwitchTimer = setTimeout(() => screen.classList.remove("is-phone-switching"), 360);
+      }
+      App.sound.channel();
+      cb?.();
+      return;
+    }
     screen.classList.remove("is-switching"); void screen.offsetWidth;
     screen.classList.add("is-switching");
     App.sound.channel();
