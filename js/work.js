@@ -47,7 +47,7 @@
       wv.dataset.theme = page.theme;
       wv.dataset.sub = "";
       title.innerHTML = `<b>CH ${id}</b> ${w.name}`;
-      body.innerHTML = page.html() + footer(id);
+      App.mobileImages.mount(body, page.html() + footer(id));
       wv.hidden = false;
       if (App.isCompact()) window.scrollTo({ top: 0, behavior: "auto" });
       else scroller.scrollTop = 0;
@@ -228,7 +228,6 @@
 
   /* ---------- 通用组件挂载 ---------- */
   function mountCommon(root) {
-    App.mobileImages?.prepare(root);
     const phone = App.isPhone();
     if (App.isCompact() && (!phone || App.reduced)) {
       $$("[data-reveal]", root).forEach((el) => el.classList.add("is-in"));
@@ -333,7 +332,7 @@
     let sel = 0, frame = null;
     const DW = cfg.width || 1280, DH = cfg.height || 800;
     host.classList.add("proto");
-    host.innerHTML = `<dialog class="proto__player" aria-label="${cfg.title}">
+    App.mobileImages.mount(host, `<dialog class="proto__player" aria-label="${cfg.title}">
       <div class="proto__chrome">
         <span class="proto__dots"><i></i><i></i><i></i></span>
         <span class="proto__url">prototypes/<b>${cfg.file}</b>.html<em></em></span>
@@ -356,7 +355,7 @@
           </div>
         </div>
       </div>
-      <p class="proto__note">原型中的数据、AI 回复与发布结果均为示例，不连接真实业务。</p></dialog>`;
+      <p class="proto__note">原型中的数据、AI 回复与发布结果均为示例，不连接真实业务。</p></dialog>`);
     const stage = $(".proto__stage", host), tip = $(".proto__tip", host);
     const player = $(".proto__player", host), maxButton = $('[data-act="max"]', host);
     if (phone) $(".proto__tools", host).hidden = true;

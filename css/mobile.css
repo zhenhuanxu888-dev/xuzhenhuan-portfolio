@@ -240,6 +240,21 @@
 
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
   .is-phone [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .loader.is-portrait-start.is-on .loader__crt {
+    inset: 0;
+    height: auto;
+    margin: 0;
+    transform: none;
+    box-shadow: none;
+    background: radial-gradient(ellipse at center, #ff9bc6, transparent 74%);
+    animation: portraitBootFade .68s ease-out both;
+    animation-duration: .68s !important;
+  }
+}
+
+@keyframes portraitBootFade {
+  0%, 100% { opacity: 0; }
+  45% { opacity: .32; }
 }
 
 .is-phone-wide { --console-h: 70px; --gap: 9px; -webkit-text-size-adjust: 100%; }
@@ -258,6 +273,6 @@
 .is-phone-wide .works-stage[data-view="ring"] .ring-ui { order: -1; margin: 0 0 16px; }
 .is-phone-wide .ring-ui__hint { display: none; }
 .is-phone-wide .ring-ui__mobile { display: block; }
-.is-phone-wide .wcard__img .color { opacity: 1; }
+.is-phone .wcard__img .color { opacity: 1; }
 .is-phone-wide .w-hero__lead, .is-phone-wide .w-sec__lead { font-size: 18px; }
 .is-phone-wide .proto__cover { grid-template-columns: minmax(0, 1fr); }

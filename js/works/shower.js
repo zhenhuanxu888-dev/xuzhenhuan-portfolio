@@ -126,8 +126,9 @@
       const [label, file, instruction, hotspots] = SCREENS[current];
       phone.dataset.screen = current;
       screen.alt = `${label}界面`;
-      if (App.isCompact()) App.mobileImages.set(screen, SCREEN_ASSETS + file, { eager: true });
-      else if (screen.getAttribute("src") !== SCREEN_ASSETS + file) screen.src = SCREEN_ASSETS + file;
+      if (App.isPhone() || App.isCompact()) {
+        App.mobileImages.set(screen, SCREEN_ASSETS + file, { eager: screen.hasAttribute("src") });
+      } else if (screen.getAttribute("src") !== SCREEN_ASSETS + file) screen.src = SCREEN_ASSETS + file;
       name.textContent = label;
       help.textContent = instruction;
       tabs.forEach((tab) => {

@@ -6,7 +6,7 @@
   const ids = Object.keys(App.WORKS);
 
   /* ---------- 生成卡片 ---------- */
-  ring.innerHTML = ids.map((id) => {
+  App.mobileImages.mount(ring, ids.map((id) => {
     const w = App.WORKS[id];
     return `
     <article class="wcard" data-work="${id}" data-type="${w.type}" tabindex="0" aria-label="${id} ${w.name}">
@@ -24,9 +24,8 @@
       <div class="wcard__tags">${w.tags.map((t) => `<span>${t}</span>`).join("")}</div>
       <span class="wcard__open">OPEN →</span>
     </article>`;
-  }).join("");
+  }).join(""));
   const cards = $$(".wcard", ring);
-  App.mobileImages?.prepare(ring);
 
   /* ---------- 数字滚动 ---------- */
   function countUp(card) {

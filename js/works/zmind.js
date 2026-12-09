@@ -282,8 +282,8 @@
       const cmp = $("#zmCmp"), info = $("#zmCmpInfo");
       const renderC = (i) => {
         const c = CMPS[i];
-        cmp.querySelector(".cmp__after").src = A + c.a + ".webp";
-        cmp.querySelector(".cmp__before img").src = A + c.b + ".webp";
+        App.mobileImages.set(cmp.querySelector(".cmp__after"), A + c.a + ".webp");
+        App.mobileImages.set(cmp.querySelector(".cmp__before img"), A + c.b + ".webp");
         info.innerHTML = `<small>✦ ${c.k}</small><h4>${c.h}</h4><p>${c.p}</p><ul>${c.li.map(([b, t]) => `<li><b>${b}</b>　${t}</li>`).join("")}</ul>`;
       };
       renderC(0);

@@ -2,7 +2,8 @@
 (() => {
   const viewport = document.querySelector('meta[name="viewport"]');
   const params = new URLSearchParams(location.search);
-  if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) > 500 ||
+  const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  if (!touch || Math.min(screen.width, screen.height) > 500 ||
       (viewport.hasAttribute('data-prototype') && !params.has('returnProto'))) return;
 
   const portrait = viewport.content;

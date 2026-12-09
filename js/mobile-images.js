@@ -13,7 +13,7 @@
       for (const img of pending) {
         if (!img.isConnected) { pending.delete(img); continue; }
         const r = img.getBoundingClientRect();
-        if (!r.width || !r.height || r.bottom < -380 || r.top > innerHeight + 380 || r.right < -80 || r.left > innerWidth + 80) continue;
+        if (!r.width || !r.height || r.bottom < -200 || r.top > innerHeight + 200 || r.right < -80 || r.left > innerWidth + 80) continue;
         pending.delete(img);
         jobs.get(img)?.start();
       }
@@ -32,7 +32,7 @@
     const candidate = (!original && meta?.[2]) || source;
     const fallback = `${source}${source.includes("?") ? "&" : "?"}mobile-retry=1`;
     const box = img.matches(".portrait__photo, .tone") ? null : img.closest(".wcard__img, .w-fig__frame, .sh-phone__screen, .sh-hero__fig, .home__letter, .kh-flip__front, .portrait");
-    if (meta && img.closest(".w-fig__frame")) img.style.aspectRatio = `${meta[0]} / ${meta[1]}`;
+    if (meta && !original) img.style.aspectRatio = `auto ${meta[0]} / ${meta[1]}`;
     let retried = false;
     const mark = (state) => {
       img.dataset.mobileImage = state;
@@ -55,7 +55,9 @@
       },
       start() {
         mark("loading");
+        img.decoding = "async";
         img.loading = "eager";
+        if (eager) img.fetchPriority = "high";
         img.src = candidate;
         if (img.complete && img.naturalWidth) onLoad();
       },
@@ -72,15 +74,26 @@
     }
   }
 
-  App.mobileImages = {
-    set,
-    prepare(root) {
-      if (!usePhoneImages()) return;
-      root.querySelectorAll("img[src]").forEach((img) => {
-        const source = img.getAttribute("src");
-        if (data[source] && !img.classList.contains("tone")) set(img, source, { eager: !!img.closest(".home__letter") });
-      });
-    },
-  };
-  App.mobileImages.prepare(document.getElementById("screenScroll"));
+  function prepare(root) {
+    const phone = usePhoneImages();
+    root.querySelectorAll(phone ? "img[src], img[data-src]" : "img[data-src]").forEach((img) => {
+      const source = img.dataset.src || img.getAttribute("src");
+      if (phone && img.classList.contains("tone")) { img.remove(); return; }
+      if (phone && img.classList.contains("portrait__photo")) return;
+      if (!phone || data[source]) set(img, source, { eager: !!img.closest(".home__letter, .w-hero__fig, .kh-hero__fig, .sh-hero__fig") });
+      delete img.dataset.src;
+    });
+  }
+
+  function mount(root, markup) {
+    if (!usePhoneImages()) { root.innerHTML = markup; return; }
+    // 惰性模板中的原图不会在手机预览尺寸确定前触发下载。
+    const template = document.createElement("template");
+    template.innerHTML = markup;
+    prepare(template.content);
+    root.replaceChildren(template.content);
+    checkImages();
+  }
+  App.mobileImages = { set, mount };
+  prepare(document.getElementById("screenScroll"));
 })();

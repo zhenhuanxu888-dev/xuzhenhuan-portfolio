@@ -29,6 +29,12 @@
   const HINT = touch ? "· 点击显影" : "· 移动鼠标显影，点击全部显影";
   if (hint) hint.textContent = HINT;
   if (pt) {
+    const photo = $(".portrait__photo", pt);
+    const loadPhoto = () => {
+      if (!photo.dataset.src) return;
+      App.mobileImages.set(photo, photo.dataset.src, { eager: true });
+      delete photo.dataset.src;
+    };
     const setPos = (e) => {
       const r = pt.getBoundingClientRect();
       pt.style.setProperty("--lx", ((e.clientX - r.left) / r.width) * 100 + "%");
@@ -37,12 +43,14 @@
     };
     pt.addEventListener("pointerenter", (e) => {
       if (e.pointerType !== "mouse") return;
+      loadPhoto();
       setPos(e); pt.classList.add("is-lens");
       App.lcd.say("LENS · 显影中", 1400);
     });
     pt.addEventListener("pointermove", (e) => e.pointerType === "mouse" && setPos(e));
     pt.addEventListener("pointerleave", () => pt.classList.remove("is-lens"));
     pt.addEventListener("click", (e) => {
+      loadPhoto();
       setPos(e);
       const full = pt.classList.toggle("is-full");
       App.sound.ok();

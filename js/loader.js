@@ -9,7 +9,8 @@
   const sleep = App.sleep;
 
   // 首屏和目录需要的图片：手写字 + 5 张粉色调缩略图 + 网点肖像（彩色图按需加载）
-  const ASSETS = ["assets/lettering.png", "assets/portrait-ht.png", ...[1, 2, 3, 4, 5].map((i) => `assets/works/t${i}.webp`)];
+  const ASSETS = App.isPhone() ? ["assets/mobile/lettering.png"] :
+    ["assets/lettering.png", "assets/portrait-ht.png", ...[1, 2, 3, 4, 5].map((i) => `assets/works/t${i}.webp`)];
   const preload = (src) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = src; });
 
   let ready = false, powered = false, pull = 0, drag = null;
@@ -30,47 +31,59 @@
   }
 
   async function bootLog() {
-    const compact = App.isCompact();
-    const pause = (ms) => sleep(compact ? ms * .6 : ms);
+    const phone = App.isPhone();
+    const mediaLabel = phone ? "load lettering ..............." : "load works[05] ...............";
     const out = [];
     const write = (html) => { out.push(html); term.innerHTML = out.join("\n"); };
     const rewrite = (html) => { out[out.length - 1] = html; term.innerHTML = out.join("\n"); };
-    await pause(500);
+    await sleep(500);
     write('<span class="hl">RI-2026</span> render instrument · boot sequence');
-    await pause(260);
+    await sleep(260);
     write("&gt; mount ./portfolio ............ ");
-    await pause(240); rewrite("&gt; mount ./portfolio ............ <span class='ok'>ok</span>");
+    await sleep(240); rewrite("&gt; mount ./portfolio ............ <span class='ok'>ok</span>");
     write("&gt; load swallow.bmp ............. ");
-    await App.bird.ready; await pause(160);
+    await App.bird.ready; await sleep(160);
     rewrite("&gt; load swallow.bmp ............. <span class='ok'>ok</span>");
-    write("&gt; load works[05] ............... 0/" + ASSETS.length);
+    write(`&gt; ${mediaLabel} 0/${ASSETS.length}`);
     let n = 0, counting = true;
     const assetsReady = Promise.all(ASSETS.map((a) => preload(a).then(() => {
       n++;
-      if (counting) rewrite(`&gt; load works[05] ............... ${n}/${ASSETS.length}`);
+      if (counting) rewrite(`&gt; ${mediaLabel} ${n}/${ASSETS.length}`);
     })));
-    if (compact) await Promise.race([assetsReady, sleep(900)]);
+    if (phone) await Promise.race([assetsReady, sleep(300)]);
     else await assetsReady;
     counting = false;
-    rewrite(n === ASSETS.length ? "&gt; load works[05] ............... <span class='ok'>ok</span>" : "&gt; load works[05] ............... loading");
-    await pause(200);
+    rewrite(`&gt; ${mediaLabel} ${n === ASSETS.length ? "<span class='ok'>ok</span>" : "loading"}`);
+    await sleep(200);
     write('&gt; render( <span class="hl">"徐祯焕的作品集"</span>, style = <span class="hl">"ascii · halftone"</span> )');
     write("");
     for (let i = 0; i <= 10; i++) {
       rewrite(`<span class="bar">[${"#".repeat(i)}${".".repeat(10 - i)}]</span> ${i * 10}% rendered`);
       App.sound.tick(0.4);
-      await pause(70 + Math.random() * 60);
+      await sleep(70 + Math.random() * 60);
     }
     write("&gt; standby · 等待开机");
   }
 
-  function onReady() {
+  function onReady(autostart = false) {
     ready = true;
     loader.classList.add("is-ready");
     mobilePower.disabled = false;
     setPull(0, true);
     // 10 秒没操作就自动"拉"一下
-    setTimeout(() => { if (!powered && !drag) autoPull(); }, 10000);
+    if (!autostart) setTimeout(() => { if (!powered && !drag) autoPull(); }, 10000);
+  }
+
+  function schedulePortraitBoot() {
+    if (powered) return;
+    if (document.hidden) {
+      document.addEventListener("visibilitychange", schedulePortraitBoot, { once: true });
+      return;
+    }
+    setTimeout(() => {
+      if (document.hidden || drag) schedulePortraitBoot();
+      else powerOn();
+    }, 480);
   }
 
   async function autoPull() {
@@ -86,6 +99,7 @@
     mobilePower.disabled = true;
     const compact = App.isCompact();
     const reducedOnPhone = (compact || App.isPhone()) && App.reduced;
+    const softIntro = reducedOnPhone && compact && loader.classList.contains("is-portrait-start");
     if (!compact) App.sound.unlock();
     App.sound.power();
     if (!compact && !reducedOnPhone) {
@@ -93,10 +107,10 @@
       await sleep(120);
     }
     loader.classList.add("is-on");
-    if (!reducedOnPhone) await sleep(620);
+    if (!reducedOnPhone || softIntro) await sleep(softIntro ? 400 : 620);
     document.body.classList.remove("is-loading");
     App.boot({ animate: !reducedOnPhone && (!compact || App.isPhone()) });
-    if (!reducedOnPhone) await sleep(300);
+    if (!reducedOnPhone || softIntro) await sleep(300);
     loader.classList.add("is-gone");
   }
 
@@ -141,9 +155,12 @@
       await App.bird.ready; App.boot(); return;
     }
     drawCord();
-    if (App.isCompact() && (!App.isPhone() || App.reduced)) {
+    if (App.isCompact()) {
       term.textContent = "RI-2026 · 作品集";
-      onReady();
+      const autostart = App.isPhone();
+      if (autostart) loader.classList.add("is-portrait-start");
+      onReady(autostart);
+      if (autostart) schedulePortraitBoot();
       return;
     }
     await bootLog();
