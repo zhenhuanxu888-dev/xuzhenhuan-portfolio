@@ -3,14 +3,12 @@
   const App = window.App;
   const loader = document.getElementById("loader");
   const dot = document.getElementById("loaderDot");
-  const mobilePower = document.getElementById("mobilePower");
   const term = document.getElementById("loaderTerm");
   const line = document.getElementById("cordLine");
   const sleep = App.sleep;
 
   // 首屏和目录需要的图片：手写字 + 5 张粉色调缩略图 + 网点肖像（彩色图按需加载）
-  const ASSETS = App.isPhone() ? ["assets/mobile/lettering.png"] :
-    ["assets/lettering.png", "assets/portrait-ht.png", ...[1, 2, 3, 4, 5].map((i) => `assets/works/t${i}.webp`)];
+  const ASSETS = ["assets/lettering.png", "assets/portrait-ht.png", ...[1, 2, 3, 4, 5].map((i) => `assets/works/t${i}.webp`)];
   const preload = (src) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = src; });
 
   let ready = false, powered = false, pull = 0, drag = null;
@@ -32,10 +30,13 @@
 
   async function bootLog() {
     const phone = App.isPhone();
-    const mediaLabel = phone ? "load lettering ..............." : "load works[05] ...............";
     const out = [];
-    const write = (html) => { out.push(html); term.innerHTML = out.join("\n"); };
-    const rewrite = (html) => { out[out.length - 1] = html; term.innerHTML = out.join("\n"); };
+    const render = () => {
+      term.innerHTML = out.join("\n");
+      if (phone) term.scrollTop = term.scrollHeight;
+    };
+    const write = (html) => { out.push(html); render(); };
+    const rewrite = (html) => { out[out.length - 1] = html; render(); };
     await sleep(500);
     write('<span class="hl">RI-2026</span> render instrument · boot sequence');
     await sleep(260);
@@ -44,16 +45,22 @@
     write("&gt; load swallow.bmp ............. ");
     await App.bird.ready; await sleep(160);
     rewrite("&gt; load swallow.bmp ............. <span class='ok'>ok</span>");
-    write(`&gt; ${mediaLabel} 0/${ASSETS.length}`);
+    const total = phone ? 1 : ASSETS.length;
+    write(`&gt; load works[05] ............... 0/${total}`);
     let n = 0, counting = true;
-    const assetsReady = Promise.all(ASSETS.map((a) => preload(a).then(() => {
+    const report = () => {
       n++;
-      if (counting) rewrite(`&gt; ${mediaLabel} ${n}/${ASSETS.length}`);
-    })));
-    if (phone) await Promise.race([assetsReady, sleep(300)]);
-    else await assetsReady;
+      if (counting) rewrite(`&gt; load works[05] ............... ${n}/${total}`);
+    };
+    if (phone) {
+      const lettering = document.querySelector(".home__letter img");
+      if (lettering.naturalWidth) report();
+      else if (lettering.decode) await Promise.race([lettering.decode().then(report, () => {}), sleep(300)]);
+    } else {
+      await Promise.all(ASSETS.map((asset) => preload(asset).then(report)));
+    }
     counting = false;
-    rewrite(`&gt; ${mediaLabel} ${n === ASSETS.length ? "<span class='ok'>ok</span>" : "loading"}`);
+    rewrite(`&gt; load works[05] ............... ${n === total ? "<span class='ok'>ok</span>" : "loading"}`);
     await sleep(200);
     write('&gt; render( <span class="hl">"徐祯焕的作品集"</span>, style = <span class="hl">"ascii · halftone"</span> )');
     write("");
@@ -65,25 +72,12 @@
     write("&gt; standby · 等待开机");
   }
 
-  function onReady(autostart = false) {
+  function onReady() {
     ready = true;
     loader.classList.add("is-ready");
-    mobilePower.disabled = false;
     setPull(0, true);
     // 10 秒没操作就自动"拉"一下
-    if (!autostart) setTimeout(() => { if (!powered && !drag) autoPull(); }, 10000);
-  }
-
-  function schedulePortraitBoot() {
-    if (powered) return;
-    if (document.hidden) {
-      document.addEventListener("visibilitychange", schedulePortraitBoot, { once: true });
-      return;
-    }
-    setTimeout(() => {
-      if (document.hidden || drag) schedulePortraitBoot();
-      else powerOn();
-    }, 480);
+    setTimeout(() => { if (!powered && !drag && (!App.isPhone() || !document.hidden)) autoPull(); }, 10000);
   }
 
   async function autoPull() {
@@ -96,51 +90,44 @@
   async function powerOn() {
     if (powered) return;
     powered = true;
-    mobilePower.disabled = true;
-    const compact = App.isCompact();
-    const reducedOnPhone = (compact || App.isPhone()) && App.reduced;
-    const softIntro = reducedOnPhone && compact && loader.classList.contains("is-portrait-start");
-    if (!compact) App.sound.unlock();
-    App.sound.power();
-    if (!compact && !reducedOnPhone) {
-      setPull(-40, true); // 线弹回
-      await sleep(120);
-    }
+    App.sound.unlock(); App.sound.power();
+    setPull(-40, true); // 线弹回
+    await sleep(120);
     loader.classList.add("is-on");
-    if (!reducedOnPhone || softIntro) await sleep(softIntro ? 400 : 620);
+    await sleep(620);
     document.body.classList.remove("is-loading");
-    App.boot({ animate: !reducedOnPhone && (!compact || App.isPhone()) });
-    if (!reducedOnPhone || softIntro) await sleep(300);
+    App.boot({ animate: App.isPhone() ? !App.reduced : !App.isCompact() });
+    await sleep(300);
     loader.classList.add("is-gone");
   }
 
   // 拖拽光点
   dot.addEventListener("pointerdown", (e) => {
-    if (!ready || powered) return;
+    if (!ready || powered || drag) return;
     App.sound.unlock();
     try { dot.setPointerCapture(e.pointerId); } catch (err) {}
-    drag = { y0: e.clientY, moved: false };
+    drag = { id: e.pointerId, y0: e.clientY, moved: false };
     dot.classList.add("is-drag");
   });
   dot.addEventListener("pointermove", (e) => {
-    if (!drag) return;
+    if (drag?.id !== e.pointerId) return;
     const d = Math.max(0, e.clientY - drag.y0);
     if (d > 4) drag.moved = true;
     const v = d < 120 ? d : 120 + (d - 120) * 0.35; // 越拉越紧
     setPull(v, false);
     if ((v / 12 | 0) !== ((pull - 1) / 12 | 0)) App.sound.tick(0.6);
   });
-  const release = () => {
-    if (!drag) return;
+  const release = (e) => {
+    if (drag?.id !== e.pointerId) return;
     const moved = drag.moved; drag = null;
     dot.classList.remove("is-drag");
+    if (e.type === "pointercancel" && e.pointerType === "touch") { setPull(0, true); return; }
     if (!moved) return autoPull();   // 只是点击：帮你拉
     if (pull > 100) powerOn();
     else setPull(0, true);           // 没拉够：弹回去
   };
   dot.addEventListener("pointerup", release);
   dot.addEventListener("pointercancel", release);
-  mobilePower.addEventListener("click", powerOn);
   addEventListener("keydown", (e) => {
     if (ready && !powered && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); autoPull(); }
   });
@@ -155,14 +142,6 @@
       await App.bird.ready; App.boot(); return;
     }
     drawCord();
-    if (App.isCompact()) {
-      term.textContent = "RI-2026 · 作品集";
-      const autostart = App.isPhone();
-      if (autostart) loader.classList.add("is-portrait-start");
-      onReady(autostart);
-      if (autostart) schedulePortraitBoot();
-      return;
-    }
     await bootLog();
     onReady();
   };

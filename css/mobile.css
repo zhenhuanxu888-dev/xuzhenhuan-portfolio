@@ -49,12 +49,6 @@
   button, a, summary { -webkit-tap-highlight-color: transparent; }
   button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--w-accent, var(--pink-2)); outline-offset: 2px; }
 
-  .loader__term { top: calc(42% + 32px); font-size: 11px; line-height: 1.65; }
-  .loader__hint { display: none; }
-  .loader__mobile { display: block; position: absolute; bottom: max(26px, calc(env(safe-area-inset-bottom) + 16px)); min-width: 132px; min-height: 48px; padding: 6px 20px; border: 1px solid #ff80b9; border-radius: 8px; background: #3c1a2b; color: #ffdfed; font-size: 16px; }
-  .loader__mobile:disabled { visibility: hidden; }
-  .loader__mobile span { margin-left: 8px; color: #ff9dc7; }
-
   .hud { position: relative; inset: auto; margin: 0 6%; padding: 12px 0 9px; font-size: 10px; gap: 8px; letter-spacing: .06em; }
   .hud__r { white-space: nowrap; }
   .is-phone .home__rotate { display: block; margin: 8px 6% 0; color: var(--ink-2); font-size: 12px; }
@@ -240,21 +234,16 @@
 
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
   .is-phone [data-reveal] { opacity: 1; transform: none; transition: none; }
-  .loader.is-portrait-start.is-on .loader__crt {
-    inset: 0;
-    height: auto;
-    margin: 0;
-    transform: none;
-    box-shadow: none;
-    background: radial-gradient(ellipse at center, #ff9bc6, transparent 74%);
-    animation: portraitBootFade .68s ease-out both;
-    animation-duration: .68s !important;
-  }
 }
 
-@keyframes portraitBootFade {
-  0%, 100% { opacity: 0; }
-  45% { opacity: .32; }
+@media (max-height: 680px) {
+  .is-phone .loader__term {
+    top: calc(42% + 42px);
+    max-height: calc(49% - 112px);
+    overflow: hidden;
+    line-height: 1.65;
+    font-size: 11px;
+  }
 }
 
 .is-phone-wide { --console-h: 70px; --gap: 9px; -webkit-text-size-adjust: 100%; }
