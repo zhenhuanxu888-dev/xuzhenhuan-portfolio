@@ -169,6 +169,7 @@
     if (App.isCompact()) updateMobileWork();
   }
   function updateMobileWork() {
+    if (!App.isCompact()) return;
     const edge = App.mobileHeaderHeight(true) + 32;
     const section = [...chapters].reverse().find((c) => c.getBoundingClientRect().top <= edge) || null;
     if (section !== mobileChapter) { mobileChapter = section; markChapter(section); }
