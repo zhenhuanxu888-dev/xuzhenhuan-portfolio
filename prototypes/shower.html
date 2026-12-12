@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Shower enjoyment · 交互原型</title>
+<style>
+:root{
+  --teal:#2fa39c; --teal-2:#46b6ae; --teal-3:#8fd3cc; --mint:#d6f0ec; --mint-2:#e9f7f5;
+  --lav:#d7def6; --ink:#2b3b3a; --ink-2:#6f8583; --muted:#a9b9b7; --line:#e4ecea;
+  --card:rgba(255,255,255,.86); --orange:#f5a623; --red:#e8837a;
+  --shadow:0 10px 26px rgba(70,140,135,.12), 0 1px 0 rgba(255,255,255,.9) inset;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--ink);background:#eef3f2;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit;border:0;background:none;outline:none}
+button{cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* 外框：独立打开时居中成手机；嵌入 iframe 时铺满 */
+.app{position:relative;width:100%;height:100%;overflow:hidden;
+  background:#fbfcfc;
+  background-image:linear-gradient(rgba(60,120,115,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(60,120,115,.045) 1px,transparent 1px);
+  background-size:18px 18px}
+.app::after{content:"";position:absolute;left:-20%;right:-20%;bottom:-120px;height:260px;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(143,211,204,.35),transparent)}
+html.is-standalone body{display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#e7f5f3,#dfe6f3)}
+html.is-standalone .app{width:390px;height:min(844px,100dvh - 24px);border-radius:46px;box-shadow:0 0 0 10px #1d2524,0 0 0 11px #3a4746,0 30px 80px rgba(20,50,50,.35)}
+@media (max-width:500px){html.is-standalone body{display:block}html.is-standalone .app{width:100%;height:100%;height:100dvh;border-radius:0;box-shadow:none}}
+
+/* 状态栏 */
+.status{position:absolute;z-index:40;top:0;left:0;right:0;height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 6px 34px;font-size:15px;font-weight:600;pointer-events:none}
+.status i{display:inline-block;margin-left:6px;vertical-align:middle}
+
+/* 页面栈 */
+.stage{position:absolute;inset:0}
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:54px 18px 110px;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page.no-tab{padding-bottom:40px}
+.page.enter-push{animation:pushIn .38s var(--ease)}
+.page.leave-push{animation:pushOut .38s var(--ease) forwards}
+.page.enter-back{animation:backIn .38s var(--ease)}
+.page.leave-back{animation:backOut .38s var(--ease) forwards}
+.page.enter-fade{animation:fadeIn .3s var(--ease)}
+.page.leave-fade{animation:fadeOut .2s forwards}
+@keyframes pushIn{from{transform:translateX(100%);box-shadow:-20px 0 40px rgba(0,0,0,.06)}to{transform:none}}
+@keyframes pushOut{to{transform:translateX(-28%);opacity:.4}}
+@keyframes backIn{from{transform:translateX(-28%);opacity:.4}to{transform:none;opacity:1}}
+@keyframes backOut{to{transform:translateX(100%)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeOut{to{opacity:0}}
+.page>*{animation:rise .5s var(--ease) both}
+.page>*:nth-child(2){animation-delay:.04s}.page>*:nth-child(3){animation-delay:.08s}.page>*:nth-child(4){animation-delay:.12s}.page>*:nth-child(5){animation-delay:.16s}.page>*:nth-child(6){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+/* 通用 */
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:10px}
+.back{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 16px 0 10px;border-radius:18px;background:rgba(255,255,255,.9);box-shadow:var(--shadow);color:var(--teal);font-size:17px;font-weight:300}
+.back svg{width:16px;height:16px}
+.cs{display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--teal);font-size:11px;font-weight:300}
+.cs svg{width:26px;height:26px}
+.card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+.h-title{font-size:19px;font-weight:400;color:var(--teal)}
+.sub{font-size:12px;color:var(--muted);font-weight:300}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:22px;background:var(--mint);color:var(--teal);font-size:16px;box-shadow:0 6px 16px rgba(70,170,160,.18);transition:transform .15s,background .2s}
+.btn:active{transform:scale(.96)}
+.btn--solid{background:linear-gradient(135deg,#59c2b9,#2fa39c);color:#fff}
+.btn--ghost{background:rgba(255,255,255,.9);color:var(--ink-2);box-shadow:var(--shadow)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.link{color:var(--teal);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.num{font-family:"DIN Alternate","Bahnschrift","Segoe UI",var(--font);font-weight:300;letter-spacing:-.02em}
+.pressable{transition:transform .15s var(--ease)}
+.pressable:active{transform:scale(.97)}
+
+/* 底栏 */
+.tabbar{position:absolute;z-index:30;left:0;right:0;bottom:0;height:86px;display:flex;justify-content:space-around;align-items:flex-start;padding:14px 40px 0;
+  background:linear-gradient(to top,rgba(233,247,245,.98) 40%,rgba(251,252,252,0));transition:transform .35s var(--ease)}
+.tabbar.is-hidden{transform:translateY(110%)}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:64px;color:#c3cfcd;font-size:11px}
+.tab svg{width:34px;height:30px}
+.tab.is-on{color:var(--teal)}
+.tab::before{content:"";position:absolute;top:-11px;border:6px solid transparent;border-top:8px solid var(--orange);opacity:0;transform:translateY(-4px);transition:.3s var(--ease)}
+.tab.is-on::before{opacity:1;transform:none}
+
+/* 首页 */
+.logo{font-size:40px;line-height:1.08;font-weight:300;letter-spacing:.01em;color:#323b3b;margin-top:28px}
+.logo .o{display:inline-block;width:.6em;height:.6em;border:1.5px solid currentColor;border-radius:50%;vertical-align:-.02em;margin:0 .02em}
+.weather-ico{display:flex;gap:10px;margin-top:6px;color:#dfe6e5}
+.weather-ico svg{width:34px;height:34px}
+.school-btn{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:18px;font-weight:300}
+.school-btn::before{content:"";border:6px solid transparent;border-left:9px solid var(--teal);margin-right:-4px}
+.cards-row{display:flex;gap:12px;overflow-x:auto;margin:30px -18px 0;padding:6px 18px 12px;scroll-snap-type:x mandatory;scroll-padding-inline:18px;scrollbar-width:none}
+.cards-row::-webkit-scrollbar{display:none}
+.mini{flex:none;width:150px;height:184px;padding:16px;scroll-snap-align:start;text-align:left;position:relative;overflow:hidden}
+.mini h4{font-size:17px;font-weight:400}
+.mini .sub{margin-top:3px;display:flex;align-items:center;gap:3px}
+.mini .big{position:absolute;right:14px;bottom:12px;font-size:44px}
+.mini .big small{font-size:14px;margin-left:2px}
+.mini--seat{background:linear-gradient(160deg,#cfeee9,#eef4f6 70%)}
+.mini--peak{background:linear-gradient(160deg,#e3e9fa,#f3f6fb)}
+.dots{position:absolute;left:14px;bottom:22px;display:grid;grid-template-columns:repeat(3,16px);gap:3px}
+.dots i{width:16px;height:16px;border-radius:50%;background:#fff}
+.dots i.on{background:var(--teal)}
+.sun{position:absolute;left:10px;bottom:20px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#f1f1f1,#e2e2e2)}
+.wallet{display:flex;margin-top:6px;height:170px;overflow:hidden;text-align:left;width:100%}
+.wallet__l{width:42%;padding:18px;position:relative}
+.wallet__l h4{font-size:17px;font-weight:400}
+.wallet__l .link{display:inline-block;margin-top:10px;text-decoration:none;font-size:13px}
+.wallet__r{flex:1;position:relative;background:linear-gradient(110deg,#e6ecfb,#c9ece7);border-radius:20px 0 0 20px;padding:16px;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end}
+.wallet__r .big{font-size:44px}
+.wallet__r .big small{font-size:16px}
+.coin{width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:15px;margin-bottom:auto}
+.wallet__ico{position:absolute;left:18px;bottom:18px;width:60px;height:46px;border-radius:8px;background:#eee;box-shadow:inset 0 -6px 0 #e4e4e4}
+.drops{position:absolute;right:14px;top:10px;color:rgba(255,255,255,.7);font-size:18px;letter-spacing:2px;line-height:1}
+.relax{margin-top:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#fff7e8,#eaf7f4)}
+.relax b{font-weight:500;font-size:14px}
+.relax p{font-size:12px;color:var(--ink-2);margin-top:2px;line-height:1.5}
+.relax .x{margin-left:auto;color:var(--muted);font-size:18px}
+.session-pill{position:absolute;z-index:35;top:50px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:16px;background:var(--teal);color:#fff;font-size:13px;box-shadow:0 8px 20px rgba(47,163,156,.35);animation:fadeIn .3s}
+.session-pill i{width:7px;height:7px;border-radius:50%;background:#bff5ee;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.3}}
+
+/* 澡位 / 储物柜 / 高峰 */
+.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;scrollbar-width:none}
+.pager::-webkit-scrollbar{display:none}
+.pager>section{flex:none;width:100%;padding:0 18px;scroll-snap-align:start}
+.pager-dots{display:flex;justify-content:center;gap:6px;margin-top:14px}
+.pager-dots i{width:7px;height:7px;border-radius:50%;background:#dfe6e5;transition:.3s}
+.pager-dots i.on{background:var(--teal);width:18px;border-radius:4px}
+.seatmap{padding:20px 0 18px;position:relative;overflow:hidden}
+.seatmap h3{padding:0 20px}
+.seat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 8px;padding:18px 10px 6px}
+.seat{aspect-ratio:1;border-radius:50%;border:1.5px solid #cdeae6;background:#fff;display:grid;place-items:center;font-size:10px;color:var(--teal);position:relative;transition:.2s}
+.seat.busy{background:#bfe6e1;border-color:transparent;color:#5aa9a2}
+.seat.busy svg{width:16px;height:16px}
+.seat.sel{border:2px solid var(--teal);box-shadow:0 0 0 5px rgba(47,163,156,.12)}
+.seat .tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--teal);color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;line-height:1.3;text-align:center;animation:fadeIn .2s}
+.row-sep{grid-column:1/-1;height:1px;background:#d4ecea}
+.seat-foot{display:flex;justify-content:space-between;align-items:flex-end;padding:8px 20px 0}
+.seat-foot .num{font-size:40px;color:var(--teal)}
+.legend{display:flex;gap:12px;padding:8px 20px 0;font-size:11px;color:var(--ink-2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #cdeae6;margin-right:4px;vertical-align:-1px}
+.legend i.b{background:#bfe6e1;border-color:transparent}
+.lockers{padding:18px 16px}
+.locker-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:14px}
+.locker{aspect-ratio:1;border-radius:6px;border:1.5px solid #cdeae6;background:#fff;transition:.2s}
+.locker.busy{background:#bfe6e1;border-color:transparent}
+.locker.sel{border-color:var(--teal);box-shadow:0 0 0 3px rgba(47,163,156,.15)}
+.locker-label{display:flex;justify-content:space-around;font-size:11px;color:var(--muted);margin-top:6px}
+.peak{margin-top:14px;padding:18px 16px;background:linear-gradient(170deg,#c9ece6,#e4e9fa 60%,#f1f5fb)}
+.peak .big{font-size:64px;color:#6fcac0;text-align:right;line-height:1;margin-top:4px;opacity:.9}
+.chart{width:100%;height:150px;margin-top:8px}
+.times{display:flex;justify-content:space-between;gap:4px;margin-top:4px;padding:6px;border-radius:14px;background:rgba(255,255,255,.7)}
+.times button{flex:1;padding:6px 0;border-radius:10px;font-size:12px;color:var(--ink-2);transition:.2s}
+.times button.on{background:var(--teal);color:#fff}
+.peak-note{font-size:12px;color:var(--ink-2);margin-top:10px;line-height:1.6}
+.peak-note b{color:var(--teal);font-weight:500}
+
+/* 学校 */
+.addr{display:flex;gap:14px;align-items:center;padding:18px;margin-top:14px;background:linear-gradient(120deg,#bfe7e2,#e1f3f1);color:var(--teal);font-size:14px;line-height:1.55}
+.addr svg{flex:none;width:30px;height:30px}
+.search{display:flex;align-items:center;gap:10px;height:46px;margin-top:14px;padding:0 6px 0 16px;border-radius:23px}
+.search input{flex:1;color:var(--teal);font-size:15px}
+.search input::placeholder{color:var(--muted)}
+.search svg{width:20px;height:20px;color:#bbb}
+.list{margin-top:10px;padding:6px 0;max-height:360px;overflow:auto}
+.list button{display:flex;justify-content:space-between;width:100%;padding:12px 22px;font-size:15px;font-weight:300;text-align:left}
+.list button.on{color:var(--teal);font-weight:500}
+.list button.on::after{content:"✓"}
+.empty{padding:30px;text-align:center;color:var(--muted);font-size:13px}
+
+/* 洗浴 */
+.bt{position:relative;width:210px;height:210px;margin:6px auto 0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--teal);font-size:22px;font-weight:300;
+  background:radial-gradient(circle at 40% 30%,#e6f6f3,#d0eee9 55%,#e1e8f8);box-shadow:0 20px 40px rgba(70,170,160,.18),inset 0 2px 0 #fff}
+.bt::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px solid rgba(143,211,204,.6);border-left-color:transparent;border-bottom-color:transparent;transform:rotate(-30deg)}
+.bt svg{width:40px;height:40px}
+.bt:active{transform:scale(.97)}
+.bt .ripple{position:absolute;inset:0;border-radius:50%;border:2px solid var(--teal-3);animation:ripple 2.4s infinite;pointer-events:none}
+.bt .ripple:nth-of-type(2){animation-delay:1.2s}
+@keyframes ripple{from{transform:scale(1);opacity:.8}to{transform:scale(1.45);opacity:0}}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);margin-top:30px}
+.quick button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--teal);font-weight:300}
+.quick svg{width:30px;height:30px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.duo>button{position:relative;height:184px;padding:16px;text-align:left;overflow:hidden}
+.duo h4{font-size:17px;font-weight:400;color:var(--teal);margin-top:6px}
+.duo .link{text-decoration:none;display:inline-block;margin-top:8px}
+.duo .big{position:absolute;left:16px;bottom:12px;font-size:38px}
+.duo .big small{font-size:15px}
+.duo .t-card{background:linear-gradient(160deg,#cfeee9,#e3e9fa)}
+.duo .t-card h4,.duo .t-card .link{text-align:center;display:block}
+.duo .t-card .big{left:auto;right:0;width:100%;text-align:center}
+.duo .slider-ico{position:absolute;right:14px;top:12px;color:var(--teal);width:26px;height:26px}
+
+/* 水温 */
+.temp-page{padding:0!important;overflow:hidden!important}
+.temp-wave{position:absolute;left:0;right:0;bottom:0;top:36%;background:linear-gradient(170deg,#c0ebe4,#9fd6dc 50%,#b8d0f2)}
+.temp-wave svg{position:absolute;left:0;top:-80px;width:100%;height:82px}
+.temp-wave::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 30%,rgba(255,255,255,.35),transparent 50%)}
+.dial{position:absolute;left:50%;top:26%;width:240px;height:240px;transform:translateX(-50%);touch-action:none;z-index:2}
+.dial svg{width:100%;height:100%;overflow:visible}
+.dial__val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;pointer-events:none;text-shadow:0 2px 10px rgba(40,120,120,.25)}
+.dial__val .num{font-size:78px;line-height:1}
+.dial__val .num small{font-size:20px}
+.dial__val span{font-size:17px;margin-top:4px}
+.temp-slider{position:absolute;z-index:2;left:30px;right:30px;top:calc(26% + 290px);display:flex;align-items:center;gap:14px;color:#fff}
+.temp-slider svg{width:26px;height:26px;flex:none}
+.temp-slider input{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--p,50%),rgba(255,255,255,.35) var(--p,50%))}
+.temp-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.temp-slider input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
+.temp-tip{position:absolute;z-index:2;left:0;right:0;bottom:40px;text-align:center;color:rgba(255,255,255,.92);font-size:12px}
+.temp-presets{position:absolute;z-index:2;left:30px;right:30px;top:calc(26% + 340px);display:flex;justify-content:center;gap:10px}
+.temp-presets button{padding:6px 14px;border-radius:16px;background:rgba(255,255,255,.3);color:#fff;font-size:12px;backdrop-filter:blur(4px)}
+.temp-presets button.on{background:#fff;color:var(--teal)}
+.temp-page .top{position:absolute;z-index:3;left:18px;right:18px;top:54px}
+
+/* 密码 */
+.pwd{margin-top:130px;padding:34px 20px;text-align:center}
+.pwd h3{font-size:18px;font-weight:400;color:var(--teal)}
+.pwd .code{margin-top:22px;font-size:34px;letter-spacing:14px;color:var(--teal);height:44px;user-select:none}
+.peek{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:16px;font-size:13px;color:var(--teal);user-select:none;-webkit-user-select:none;touch-action:none}
+.pwd-hint{font-size:12px;color:var(--ink-2);text-align:center;margin-top:30px;line-height:1.7}
+.center-btns{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:40px}
+
+/* 开阀流程 */
+.flow-page{padding:0!important;overflow:hidden!important}
+.flow-bg{position:absolute;inset:0;background:linear-gradient(170deg,#bfe9e2,#a5d8dc 60%,#bfd2f3);clip-path:ellipse(120% 70% at 50% 0)}
+.flow-page .top{position:absolute;z-index:3;left:18px;right:18px;top:54px}
+.flow-ring{position:absolute;left:50%;top:30%;width:220px;height:220px;transform:translateX(-50%);border-radius:50%;border:1.5px solid rgba(255,255,255,.6);display:grid;place-items:center;text-align:center;color:#fff;font-size:34px;font-weight:300;line-height:1.5}
+.flow-ring.is-loading::before,.flow-ring.is-loading::after{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:2px solid transparent;border-top-color:#fff;animation:spin 1s linear infinite}
+.flow-ring.is-loading::after{inset:16px;border-top-color:transparent;border-bottom-color:rgba(255,255,255,.6);animation-duration:1.6s;animation-direction:reverse}
+.flow-ring small{display:block;font-size:14px;opacity:.85}
+@keyframes spin{to{transform:rotate(360deg)}}
+.flow-msg{position:absolute;left:0;right:0;top:calc(30% + 250px);text-align:center;color:var(--teal-3);font-size:15px}
+.flow-demo{position:absolute;left:0;right:0;bottom:44px;text-align:center}
+.flow-demo button{font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.scan{position:absolute;left:50%;top:28%;width:230px;height:230px;transform:translateX(-50%);border-radius:24px;background:rgba(20,40,40,.08)}
+.scan::before{content:"";position:absolute;inset:0;border-radius:24px;background:
+  linear-gradient(#fff,#fff) 0 0/36px 4px no-repeat,linear-gradient(#fff,#fff) 0 0/4px 36px no-repeat,
+  linear-gradient(#fff,#fff) 100% 0/36px 4px no-repeat,linear-gradient(#fff,#fff) 100% 0/4px 36px no-repeat,
+  linear-gradient(#fff,#fff) 0 100%/36px 4px no-repeat,linear-gradient(#fff,#fff) 0 100%/4px 36px no-repeat,
+  linear-gradient(#fff,#fff) 100% 100%/36px 4px no-repeat,linear-gradient(#fff,#fff) 100% 100%/4px 36px no-repeat}
+.scan i{position:absolute;left:14px;right:14px;height:2px;background:#fff;box-shadow:0 0 14px #fff;animation:scan 1.6s ease-in-out infinite alternate}
+@keyframes scan{from{top:14px}to{top:calc(100% - 16px)}}
+
+/* 失败 */
+.fail-bg{position:absolute;left:0;right:0;top:0;height:48%;background:linear-gradient(170deg,#bfe9e2,#a7dcd7)}
+.fail-card{position:relative;margin-top:240px;padding:40px 20px 70px;text-align:center;overflow:hidden;background:linear-gradient(170deg,rgba(255,255,255,.55),rgba(214,240,236,.9))}
+.fail-card h3{color:#fff;font-size:21px;font-weight:400;text-shadow:0 1px 6px rgba(40,120,120,.25)}
+.fail-card p{margin-top:24px;color:var(--teal);font-size:14px}
+.fail-card .face{position:absolute;right:26px;bottom:16px;width:52px;height:52px;border:3px solid #fff;border-radius:50%}
+.fail-card .face::before{content:"";position:absolute;left:12px;top:15px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:16px 0 #fff}
+.fail-card .face::after{content:"";position:absolute;left:18px;top:28px;width:12px;height:10px;border:3px solid #fff;border-radius:50%}
+.fail-foot{text-align:right;font-size:12px;color:var(--muted);margin-top:10px}
+.fail-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+
+/* 洗浴中 */
+.wash{position:relative;margin:20px auto 0;width:250px;height:250px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#f1fbf9,#cdeee9 60%,#d7e1f7);box-shadow:0 24px 50px rgba(70,170,160,.2)}
+.wash svg.prog{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);transform:rotate(-90deg)}
+.wash__in{text-align:center}
+.wash__in .num{font-size:58px;color:var(--teal);line-height:1}
+.wash__in span{display:block;font-size:13px;color:var(--ink-2);margin-top:6px}
+.wash .water{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none}
+.wash .water::before{content:"";position:absolute;left:-50%;right:-50%;bottom:-60%;height:100%;background:rgba(143,211,204,.35);border-radius:42%;animation:spin 7s linear infinite}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:26px}
+.stat{padding:14px 10px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:300;color:var(--ink)}
+.stat span{font-size:11px;color:var(--muted)}
+.temp-adj{display:flex;align-items:center;justify-content:center;gap:4px}
+.temp-adj button{width:24px;height:24px;border-radius:50%;background:var(--mint);color:var(--teal);font-size:16px;line-height:1}
+.notice{margin-top:14px;padding:12px 16px;font-size:12px;line-height:1.6;color:var(--ink-2);display:flex;gap:10px;align-items:flex-start}
+.notice b{color:var(--teal);font-weight:500}
+.notice.warn{background:linear-gradient(120deg,#fff6e6,#fff)}
+.notice.warn b{color:#d68a12}
+.ff{display:block;margin:12px auto 0;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+
+/* 账单 */
+.bill{padding:22px 20px 18px;position:relative;z-index:1}
+.bill h2{font-size:22px;font-weight:400;color:var(--teal)}
+.bill .meta{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7}
+.bill dl{margin-top:14px;font-size:13px}
+.bill dl div{display:flex;justify-content:space-between;padding:3px 0}
+.bill dl div.sm{color:var(--muted);font-size:12px;padding-left:12px}
+.donate{margin-top:-18px;padding:34px 20px 18px;background:linear-gradient(120deg,#c8ece6,#e2e8fa)}
+.donate h3{font-size:16px;font-weight:400;color:var(--teal)}
+.donate p{font-size:13px;color:var(--teal);margin-top:8px;line-height:1.7}
+.donate p u{text-underline-offset:3px}
+.donate.done{background:linear-gradient(120deg,#fff3dc,#e8f6f3)}
+.bill-btns{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;margin-top:16px}
+.rate{margin-top:18px;padding:18px 16px}
+.rate h4{font-size:16px;font-weight:400;color:var(--teal)}
+.rate .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:8px}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);margin-top:6px;border:1px solid #cfdad8;border-radius:4px;overflow:hidden}
+.scale button{height:34px;font-size:15px;border-left:1px solid #cfdad8;transition:.15s}
+.scale button:first-child{border-left:0}
+.scale button.on{background:var(--mint);color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}
+.fb-link{display:block;text-align:right;margin-top:12px}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:8px;height:16px;border-radius:2px;opacity:.85;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(900px) rotate(720deg)}}
+
+/* 我的 */
+.me{display:flex;align-items:center;gap:16px;padding:10px 4px 18px;border-bottom:1px solid var(--line)}
+.avatar{width:66px;height:66px;border-radius:50%;background:#e9eeed;display:grid;place-items:center;color:#fff}
+.avatar svg{width:36px;height:36px}
+.me b{display:block;font-size:20px;font-weight:400;color:var(--teal)}
+.me span{font-size:16px;color:var(--teal);font-weight:300}
+.assets{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px;padding:0 6px}
+.assets button{padding:12px 0;text-align:center;border-radius:20px}
+.assets svg{width:22px;height:22px;color:var(--teal)}
+.assets small{display:block;font-size:11px;color:var(--teal)}
+.assets b{display:block;font-size:20px;font-weight:300;margin-top:2px}
+.orders-card{margin-top:20px;padding:16px 18px 22px;background:linear-gradient(120deg,#cdece7,#e3e9fa)}
+.orders-card header{display:flex;justify-content:space-between;color:var(--teal);font-size:15px}
+.orders-card header button{font-size:13px;opacity:.8}
+.o-states{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px}
+.o-states button{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--teal);font-size:15px}
+.o-states svg{width:44px;height:44px}
+.o-states em{position:absolute;top:-4px;right:24px;min-width:18px;height:18px;border-radius:9px;background:var(--orange);color:#fff;font-size:11px;font-style:normal;line-height:18px;padding:0 5px}
+.menu{margin-top:16px}
+.menu button{display:flex;justify-content:space-between;width:100%;padding:18px 22px;margin-top:12px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);color:var(--teal);font-size:15px}
+.menu button::after{content:"›";color:var(--muted)}
+.mine-foot{text-align:center;margin-top:18px}
+.mine-foot .link{color:var(--teal-3);text-decoration:none;font-size:13px}
+
+/* 订单 */
+.filters{display:flex;justify-content:space-around;padding:4px 0 10px;border-bottom:1px solid var(--line);position:relative;z-index:5}
+.filters button{font-size:15px;color:var(--teal)}
+.filters button::after{content:" ▾";font-size:10px}
+.filters button.open::after{content:" ▴"}
+.dropdown{position:absolute;z-index:6;left:-18px;right:-18px;top:100%;padding:12px 0 18px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);box-shadow:0 20px 30px rgba(60,120,115,.12);border-radius:0 0 22px 22px;animation:fadeIn .2s}
+.dropdown button{display:block;margin:0 auto;padding:8px 0;font-size:15px;color:var(--ink-2);font-weight:300}
+.dropdown button::after{content:none}
+.dropdown button.on{color:var(--teal);text-decoration:underline;text-underline-offset:4px;font-weight:400}
+.scrim{position:absolute;inset:0;z-index:4;background:rgba(240,244,244,.6);backdrop-filter:blur(3px)}
+.order{display:block;width:100%;margin-top:14px;padding:16px 18px;text-align:left}
+.order header{display:flex;justify-content:space-between;align-items:center}
+.order header b{display:flex;align-items:center;gap:6px;font-size:19px;font-weight:400;color:var(--teal)}
+.order header b svg{width:22px;height:22px}
+.order header span{font-size:14px;color:var(--teal);font-weight:300}
+.order header span.pend{color:var(--orange)}
+.order .row{display:flex;justify-content:space-between;font-size:13px;margin-top:8px}
+.order .meta{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6}
+.order.new{box-shadow:0 0 0 2px var(--teal-3),var(--shadow)}
+
+/* 充值 */
+.wcard{display:flex;height:170px;overflow:hidden}
+.wcard__l{width:44%;padding:18px;display:flex;flex-direction:column;justify-content:space-between;background:#fff}
+.wcard__l h4{font-size:18px;font-weight:400}
+.wcard__l button{align-self:flex-start;padding:6px 14px;border-radius:14px;background:var(--teal);color:#fff;font-size:12px}
+.amounts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.amounts button{height:62px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);font-size:16px;color:var(--ink-2);transition:.2s}
+.amounts button.on{background:linear-gradient(160deg,#d8f1ed,#eef7f6);color:var(--teal);box-shadow:inset 0 0 0 1.5px var(--teal-3),var(--shadow)}
+.amounts input{width:100%;height:100%;text-align:center;color:var(--teal);font-size:16px}
+.sec-t{font-size:18px;font-weight:400;margin-top:22px}
+.pays{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pays button{display:flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:23px;background:var(--card);box-shadow:var(--shadow);color:var(--ink-2);font-size:15px}
+.pays button.on{background:var(--mint);color:var(--teal)}
+.pays i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:12px;font-style:normal}
+.paybar{position:absolute;z-index:20;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:16px 22px 30px;background:rgba(255,255,255,.95);box-shadow:0 -8px 20px rgba(60,120,115,.08);border-radius:24px 24px 0 0;color:var(--teal);font-size:17px}
+
+/* 客服 */
+.cs-icons{display:grid;grid-template-columns:repeat(5,1fr);margin-top:6px}
+.cs-icons button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--teal)}
+.cs-icons svg{width:34px;height:34px}
+.chat{margin-top:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:150px}
+.chat time{text-align:center;font-size:11px;color:var(--muted);line-height:1.6}
+.msg{display:flex;gap:8px;align-items:flex-start;animation:fadeIn .3s}
+.msg .bot{flex:none;width:30px;height:30px;border-radius:50%;background:var(--mint);display:grid;place-items:center;color:var(--teal);font-size:14px}
+.bubble{max-width:82%;padding:12px 14px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);font-size:13px;line-height:1.65}
+.msg.me{justify-content:flex-end}
+.msg.me .bubble{background:linear-gradient(120deg,#cfeee9,#e4ecfa);color:var(--teal)}
+.qs button{display:flex;justify-content:space-between;width:100%;padding:6px 0;font-size:13px;color:var(--teal);text-align:left}
+.qs button::after{content:"›";color:var(--muted)}
+.solved{padding:14px 16px}
+.solved p{font-size:13px;color:var(--teal)}
+.solved div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.solved .btn{height:38px;font-size:14px}
+.inputbar{position:absolute;z-index:20;left:14px;right:14px;bottom:24px;display:flex;align-items:center;gap:10px;height:50px;padding:0 8px 0 16px;border-radius:25px;background:rgba(255,255,255,.96);box-shadow:var(--shadow)}
+.inputbar input{flex:1;font-size:13px}
+.inputbar input::placeholder{color:var(--muted)}
+.inputbar button{width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center}
+.inputbar button svg{width:16px;height:16px}
+.typing span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--teal-3);animation:blink 1s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+
+/* 反馈 */
+.fb h2{font-size:22px;font-weight:400;color:var(--teal);margin-top:8px}
+.fb-card{margin-top:16px;padding:16px}
+.fb-card h4{font-size:16px;font-weight:400;color:var(--teal);margin-bottom:10px}
+.fb-card h4 small{font-size:12px;color:var(--muted);margin-left:4px}
+.fb-card textarea{width:100%;height:110px;padding:12px 14px;border-radius:14px;background:#f0f2f2;font-size:13px;resize:none}
+.fb-card input{width:100%;height:44px;padding:0 14px;border-radius:14px;background:#f0f2f2;font-size:13px}
+.fb-card .count{text-align:right;font-size:11px;color:var(--muted);margin-top:4px}
+.tags{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.tags button{aspect-ratio:1;border-radius:50%;background:#f1f3f3;color:#c6cccb;display:grid;place-items:center;transition:.2s}
+.tags button svg{width:22px;height:22px}
+.tags button.on{background:var(--mint);color:var(--teal);transform:scale(1.05)}
+.tag-names{font-size:12px;color:var(--teal);margin-top:10px;min-height:18px}
+
+/* 弹层 / 提示 */
+.toast{position:absolute;z-index:80;left:50%;top:96px;transform:translate(-50%,-10px);max-width:84%;padding:10px 18px;border-radius:20px;background:rgba(43,59,58,.88);color:#fff;font-size:13px;line-height:1.5;text-align:center;opacity:0;transition:.3s var(--ease);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.sheet-wrap{position:absolute;inset:0;z-index:70;display:flex;align-items:flex-end;background:rgba(30,50,50,.25);animation:fadeIn .2s}
+.sheet{width:100%;padding:22px 22px 34px;border-radius:26px 26px 0 0;background:#fff;animation:pushUp .35s var(--ease)}
+@keyframes pushUp{from{transform:translateY(100%)}}
+.sheet h3{font-size:18px;font-weight:400;color:var(--teal);text-align:center}
+.sheet p,.sheet li{font-size:13px;color:var(--ink-2);line-height:1.8}
+.sheet ul{margin:12px 0 0 18px}
+.sheet .btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.sheet .btns.one{grid-template-columns:1fr}
+.pay-anim{display:grid;place-items:center;height:120px}
+.pay-anim i{width:54px;height:54px;border-radius:50%;border:3px solid var(--mint);border-top-color:var(--teal);animation:spin .8s linear infinite}
+.pay-ok{width:60px;height:60px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:30px;animation:fadeIn .3s}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="status" aria-hidden="true"><span id="clock">9:41</span><span>
+    <i><svg width="18" height="11" viewBox="0 0 18 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="6" rx="1" fill="currentColor"/><rect x="10" y="2.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="11" rx="1" fill="currentColor"/></svg></i>
+    <i><svg width="16" height="11" viewBox="0 0 16 11"><path d="M8 10.5 5.6 8a3.4 3.4 0 0 1 4.8 0zM3.5 5.9a6.4 6.4 0 0 1 9 0l-1.4 1.4a4.4 4.4 0 0 0-6.2 0zM1.3 3.7a9.5 9.5 0 0 1 13.4 0l-1.4 1.4a7.5 7.5 0 0 0-10.6 0z" fill="currentColor"/></svg></i>
+    <i><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".4"/></svg></i>
+  </span></div>
+  <div class="stage" id="stage"></div>
+  <nav class="tabbar" id="tabbar" aria-label="主导航">
+    <button class="tab" data-tab="home"><svg viewBox="0 0 34 30"><path d="M17 2 3 13v15h11v-8h6v8h11V13z" fill="currentColor"/></svg>首页</button>
+    <button class="tab" data-tab="wash"><svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 9c4-4 8 4 13 0s9-4 13 0M4 16c4-4 8 4 13 0s9-4 13 0M4 23c4-4 8 4 13 0s9-4 13 0"/></svg>洗澡</button>
+    <button class="tab" data-tab="mine"><svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="17" cy="9" r="6"/><path d="M5 29c1-8 6-12 12-12s11 4 12 12"/></svg>我的</button>
+  </nav>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+(() => {
+/* ---------------- 图标 ---------------- */
+const I = {
+  back:'<svg viewBox="0 0 16 16"><path d="M10.5 2 4.5 8l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cs:'<svg viewBox="0 0 26 26" fill="currentColor"><path d="M13 2a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1v-8H6a7 7 0 0 1 14 0h-2v8h1a3 3 0 0 0 2-.8V20a2 2 0 0 1-2 2h-4v2h4a4 4 0 0 0 4-4v-9a9 9 0 0 0-9-9z"/></svg>',
+  bt:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 13 18 14-9 7V6l9 7-18 14"/></svg>',
+  rule:'<svg viewBox="0 0 30 30" fill="currentColor"><path d="M7 3h16v24l-8-4-8 4z"/><path d="M11 10h8M11 15h8" stroke="#fff" stroke-width="2"/></svg>',
+  scan:'<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 10V4h6M20 4h6v6M26 20v6h-6M10 26H4v-6M9 9v12M13 9v12M17 9v12M21 9v12"/></svg>',
+  lock:'<svg viewBox="0 0 30 30" fill="currentColor"><path d="M9 13V9a6 6 0 0 1 11.5-2.3l-2.6 1A3.2 3.2 0 0 0 12 9v4h12v14H6V13z"/></svg>',
+  power:'<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M15 3v11M9 7a10 10 0 1 0 12 0"/></svg>',
+  help:'<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="currentColor"/><path d="M11 11.5a4 4 0 1 1 5.5 3.7c-1 .5-1.5 1.2-1.5 2.3v.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="15" cy="22" r="1.6" fill="#fff"/></svg>',
+  pin:'<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 28s9-8.5 9-15a9 9 0 0 0-18 0c0 6.5 9 15 9 15z"/><circle cx="15" cy="13" r="3.4"/></svg>',
+  search:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg>',
+  locate:'<svg viewBox="0 0 24 24" fill="none" stroke="#2fa39c" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+  clock:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
+  snow:'<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2v22M3.5 7.5l19 11M3.5 18.5l19-11M10 4l3 3 3-3M10 22l3-3 3 3"/></svg>',
+  fire:'<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 3c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 3s2-4 1-8zM4 24h18"/></svg>',
+  slider:'<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 3v20M13 3v20M20 3v20"/><circle cx="6" cy="16" r="3" fill="currentColor"/><circle cx="13" cy="9" r="3" fill="currentColor"/><circle cx="20" cy="17" r="3" fill="currentColor"/></svg>',
+  eye:'<svg width="22" height="12" viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3c5 6 13 6 18 0M5 6 3 9M11 8v3M17 6l2 3"/></svg>',
+  eyeOpen:'<svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="11" cy="7" r="3"/></svg>',
+  shower:'<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V8a5 5 0 0 1 10 0"/><path d="M10 8h10M12 12v1M15 12v2M18 12v1M13 16v1M17 16v1"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z"/></svg>',
+  coupon:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/></svg>',
+  wallet:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h16v3h2v10H3z"/><circle cx="16" cy="14" r="1.6" fill="#fff"/></svg>',
+  yen:'<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="6" y="9" width="32" height="26" rx="2"/><path d="M4 9h36M16 16l6 6 6-6M22 22v9M17 25h10M17 29h10"/></svg>',
+  done:'<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="22" cy="22" r="17"/><path d="m14 22 6 6 11-12"/></svg>',
+  comment:'<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 8h32v22H20l-8 7v-7H6z"/><circle cx="15" cy="19" r="1.4" fill="currentColor"/><circle cx="22" cy="19" r="1.4" fill="currentColor"/><circle cx="29" cy="19" r="1.4" fill="currentColor"/></svg>',
+  user:'<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="18" cy="12" r="6"/><path d="M6 32c1-8 6-11 12-11s11 3 12 11"/></svg>',
+  refund:'<svg viewBox="0 0 34 34" fill="currentColor"><path d="M4 8h22v20H4z"/><path d="M30 10H17l4-4M17 10l4 4" stroke="#fff" stroke-width="2.4" fill="none"/></svg>',
+  voice:'<svg viewBox="0 0 34 34" fill="currentColor"><circle cx="13" cy="10" r="6"/><path d="M2 30c1-8 5-12 11-12s10 4 11 12z"/><path d="M26 6c2 2 2 6 0 8M29 3c4 4 4 10 0 14" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  account:'<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="3" width="24" height="28" rx="2"/><circle cx="17" cy="13" r="4.5"/><path d="M10 25c1-4 4-6 7-6s6 2 7 6"/></svg>',
+  hands:'<svg viewBox="0 0 34 34" fill="currentColor"><path d="m3 15 9-9 6 4 4-4 9 9-14 14z"/></svg>',
+  send:'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 8 15 1 11 15 8 9z"/></svg>',
+  // 反馈标签
+  happy:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 9.5h2M14.5 9.5h2M8 14c2 3 6 3 8 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>',
+  sad:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 8.5 2 1.2M16.5 8.5l-2 1.2M8 16.5c2-2.6 6-2.6 8 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 2 10v12h7v-6h6v6h7V10z"/></svg>',
+  bill:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h14v20l-7-3-7 3z"/></svg>',
+  temp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z"/></svg>',
+  wave:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7c3-3 6 3 9 0s6-3 9 0M3 12c3-3 6 3 9 0s6-3 9 0M3 17c3-3 6 3 9 0s6-3 9 0"/></svg>',
+  drop:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z"/></svg>',
+  wrench:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 6a5 5 0 0 1-7 5L5 20a2 2 0 0 1-3-3l9-9a5 5 0 0 1 5-7l-3 3 1 3 3 1z"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 15 12 21 12 21z"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h4v11H2zM8 21h10l3-9v-2h-7l1-5-2-2-5 7z"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 3h4v11H2zM8 3h10l3 9v2h-7l1 5-2 2-5-7z"/></svg>',
+};
+
+/* ---------------- 状态 ---------------- */
+const RATE = 0.36, PACK_MIN = 20, OVER_PER_MIN = 0.5; // 每分钟 0.36 元，20 分钟封顶 7.2 元，超时每分钟 0.5 元（用于公益）
+const SCHOOLS = ["北京工业大学","北京航空航天大学","北京理工大学","北京科技大学","北方工业大学","北京化工大学","北京工商大学","北京服装学院","北京邮电大学","北京林业大学","北京交通大学","北京师范大学"];
+const ADDR = { "北京服装学院": "北京市朝阳区樱花东街甲 2 号 · 北京服装学院樱花园澡堂" };
+const PEAK = [["19:30",30],["20:00",45],["20:30",48],["21:00",88],["21:30",104]];
+const S = {
+  balance: 10.09, temp: 42, school: "北京服装学院", seat: null, locker: null, peak: 1,
+  session: null, // {start, temp, seat, extra}
+  orders: [
+    { id: 3, minutes: 13.63, fee: 4.91, over: 0, time: "2025-06-03 19:32:41", seat: 12, status: "已完成", rated: 8 },
+    { id: 2, minutes: 13.63, fee: 4.91, over: 0, time: "2025-06-01 20:05:12", seat: 7, status: "已完成", rated: 9 },
+    { id: 1, minutes: 20.63, fee: 7.7, over: 0.5, time: "2025-05-28 21:12:03", seat: 37, status: "待评价", rated: null, donated: false },
+  ],
+  orderFilter: { time: "全部", status: "全部" },
+  amount: 10, pay: "alipay", relax: false, feedbackTags: new Set(["home","up"]), chat: null,
+};
+let nextId = 4;
+const money = (n) => n.toFixed(2);
+const sessionMin = () => S.session ? (Date.now() - S.session.start) / 1000 + S.session.extra : 0; // 演示：1 秒 = 1 分钟
+const calc = (min) => {
+  const base = Math.min(min, PACK_MIN) * RATE;
+  const over = min > PACK_MIN ? Math.ceil(min - PACK_MIN) * OVER_PER_MIN : 0;
+  return { base: +base.toFixed(2), over: +over.toFixed(2), total: +(base + over).toFixed(2) };
+};
+const mmss = (min) => { const s = Math.floor(min * 60); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+const durText = (min) => { const s = Math.round(min * 60); return `${Math.floor(s / 60)}分${s % 60}秒`; };
+const nowText = () => { const d = new Date(); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+
+/* ---------------- 基础设施 ---------------- */
+const app = document.getElementById("app"), stage = document.getElementById("stage"), tabbar = document.getElementById("tabbar");
+const $ = (s, r = stage) => r.querySelector(s), $$ = (s, r = stage) => [...r.querySelectorAll(s)];
+let stack = [], page = null, timers = [];
+const TABS = { home: "home", wash: "wash", mine: "mine" };
+const TAB_OF = { home:"home", seats:"home", school:"home", wash:"wash", temp:"wash", password:"wash", opening:"wash", fail:"wash", session:"wash", mine:"mine", orders:"mine", bill:"mine", recharge:null, support:null, feedback:null };
+const NO_TAB = new Set(["temp","password","opening","fail","recharge","support","feedback","session"]);
+
+function toast(text, ms = 1800) {
+  const t = document.getElementById("toast");
+  t.textContent = text; t.classList.add("on");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), ms);
+}
+function clearTimers() { timers.forEach(clearInterval); timers = []; }
+function every(fn, ms) { const id = setInterval(fn, ms); timers.push(id); return id; }
+function later(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); return id; }
+
+function render(name, params = {}, mode = "fade") {
+  clearTimers();
+  const old = page;
+  const el = document.createElement("div");
+  el.className = "page" + (NO_TAB.has(name) ? " no-tab" : "");
+  el.dataset.screen = name;
+  const v = VIEWS[name](params);
+  el.innerHTML = typeof v === "string" ? v : v.html;
+  if (v.cls) el.classList.add(...v.cls.split(" "));
+  stage.append(el);
+  page = el;
+  if (old) {
+    old.classList.add("leave-" + mode);
+    el.classList.add("enter-" + mode);
+    setTimeout(() => old.remove(), 400);
+  }
+  tabbar.classList.toggle("is-hidden", NO_TAB.has(name));
+  const tab = TAB_OF[name];
+  $$(".tab", tabbar).forEach((b) => b.classList.toggle("is-on", b.dataset.tab === tab));
+  v.mount && v.mount(el);
+  renderPill(name);
+}
+function go(name, params) { stack.push({ name, params }); render(name, params, "push"); }
+function back() {
+  if (stack.length > 1) { stack.pop(); const t = stack[stack.length - 1]; render(t.name, t.params, "back"); }
+  else tab("home");
+}
+function tab(name) { stack = [{ name, params: {} }]; render(name, {}, "fade"); }
+function replace(name, params) { stack[stack.length - 1] = { name, params }; render(name, params, "fade"); }
+
+/* 正在洗浴时，在其它页面顶部显示一枚可点的胶囊 */
+let pillTimer = null;
+function renderPill(name) {
+  app.querySelector(".session-pill")?.remove();
+  clearInterval(pillTimer);
+  if (!S.session || name === "session") return;
+  const p = document.createElement("button");
+  p.className = "session-pill";
+  p.innerHTML = `<i></i>洗浴中 <b class="num">${mmss(sessionMin())}</b> ›`;
+  p.onclick = () => tab("session");
+  app.append(p);
+  pillTimer = setInterval(() => { p.querySelector("b").textContent = mmss(sessionMin()); }, 500);
+}
+
+const topBar = (right = "") => `<div class="top"><button class="back" data-act="back">${I.back}返回</button>${right}</div>`;
+const csBtn = `<button class="cs" data-go="support">${I.cs}客服</button>`;
+function sheet(html, onMount) {
+  const w = document.createElement("div");
+  w.className = "sheet-wrap";
+  w.innerHTML = `<div class="sheet" role="dialog">${html}</div>`;
+  w.addEventListener("click", (e) => { if (e.target === w || e.target.closest("[data-close]")) w.remove(); });
+  app.append(w);
+  onMount && onMount(w);
+  return w;
+}
+
+/* ---------------- 页面 ---------------- */
+const VIEWS = {
+  /* 首页 */
+  home() {
+    const free = 72;
+    return {
+      html: `
+      <div class="weather-ico" aria-hidden="true">${I.wave}<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><circle cx="17" cy="17" r="7" fill="#eceff0" stroke="none"/><path d="M17 3v4M17 27v4M3 17h4M27 17h4M7 7l3 3M24 24l3 3M7 27l3-3M24 10l3-3"/></svg></div>
+      <h1 class="logo">Sh<span class="o"></span>wer<br>enjoyment</h1>
+      <button class="school-btn" data-go="school">${S.school}</button>
+      ${S.relax ? `<div class="card relax"><span style="font-size:24px">🍵</span><div><b>刚洗完，慢一点回到节奏</b><p>喝杯温水再出门。21:30 前回寝路上人少，晚上 22:00 有一节自习，提前 10 分钟提醒你。</p></div><button class="x" data-act="relax-off" aria-label="关闭">×</button></div>` : ""}
+      <div class="cards-row">
+        <button class="card mini mini--seat pressable" data-go="seats"><h4>澡位空余</h4><p class="sub">// 截至当前数据</p>
+          <div class="dots">${Array.from({ length: 9 }, (_, i) => `<i class="${i < 2 ? "on" : ""}"></i>`).join("")}</div>
+          <b class="big num">${free}<small>%</small></b></button>
+        <div class="card mini"><h4>天气情况</h4><p class="sub">${I.pin.replace('<svg', '<svg width="12" height="12"')}朝阳区</p><i class="sun"></i><b class="big num">10<small>℃ / 晴</small></b></div>
+        <button class="card mini mini--peak pressable" data-go="seats" data-page="1"><h4>高峰预测</h4><p class="sub">// 预计下一个洗澡高峰</p><b class="big num" style="font-size:38px">21:00</b></button>
+      </div>
+      <button class="card wallet pressable" data-go="recharge">
+        <div class="wallet__l"><h4>我的钱包</h4><span class="link">点击充值 ›</span><i class="wallet__ico"></i></div>
+        <div class="wallet__r"><span class="drops">💧💧</span><span class="coin">¥</span><span class="sub">// 当前余额</span><b class="big num">${money(S.balance)}<small>¥</small></b></div>
+      </button>`,
+    };
+  },
+
+  /* 澡位详情 + 储物柜/高峰预测（左右滑动两页） */
+  seats({ page: startPage = 0 } = {}) {
+    const busy = { 0: 2, 3: 1, 5: 5, 9: 5, 11: 2, 17: 0 };
+    const seatNo = (i) => i + 20;
+    const lockersBusy = new Set([5, 6, 8, 9, 10, 13, 14, 15, 17, 20, 23, 24, 26]);
+    return {
+      html: `
+      ${topBar()}
+      <div class="pager" id="pager">
+        <section>
+          <div class="card seatmap">
+            <h3 class="h-title">澡堂使用情况详情</h3>
+            <div class="legend"><span><i></i>空闲</span><span><i class="b"></i>使用中（剩余分钟）</span></div>
+            <div class="seat-grid">
+              ${Array.from({ length: 20 }, (_, i) => {
+                const b = busy[i];
+                const row = i > 0 && i % 5 === 0 ? '<i class="row-sep"></i>' : "";
+                return row + (b !== undefined
+                  ? `<button class="seat busy" aria-label="${seatNo(i)}号 使用中，约 ${b || "<1"} 分钟后空出">${I.clock}${b ? b + "min" : ""}</button>`
+                  : `<button class="seat ${S.seat === seatNo(i) ? "sel" : ""}" data-seat="${seatNo(i)}" aria-label="${seatNo(i)}号 空闲">${S.seat === seatNo(i) ? `<span class="tip">${seatNo(i)}号<br>目前空余</span>` : ""}</button>`);
+              }).join("")}
+            </div>
+            <div class="seat-foot"><div><p class="h-title">空余</p><b class="num">72%</b></div><div style="text-align:right"><p style="font-size:17px;font-weight:300">里间一排 2 隔间</p><p class="sub" style="color:var(--teal)">点击空位查看编号</p></div></div>
+          </div>
+          <div class="center-btns" style="margin-top:18px"><button class="btn btn--solid" data-act="seat-go" ${S.seat ? "" : "disabled"}>${S.seat ? `去 ${S.seat} 号洗澡` : "先选一个空位"}</button></div>
+        </section>
+        <section>
+          <div class="card lockers">
+            <h3 class="h-title">储存柜使用情况</h3>
+            <div class="locker-grid">${Array.from({ length: 27 }, (_, i) => `<button class="locker ${lockersBusy.has(i) ? "busy" : ""} ${S.locker === i ? "sel" : ""}" data-locker="${i}" ${lockersBusy.has(i) ? 'disabled aria-label="已占用"' : `aria-label="${i < 14 ? 1 : 2}号柜 ${i + 1} 号格 空闲"`}></button>`).join("")}</div>
+            <div class="locker-label"><span>1 号柜</span><span>2 号柜</span></div>
+          </div>
+          <div class="card peak">
+            <h3 class="h-title">高峰预测</h3><p class="sub" style="color:var(--teal)">预计下一个洗澡高峰：</p>
+            <b class="big num" id="peakBig">21:00</b>
+            <svg class="chart" id="chart" viewBox="0 0 300 150" preserveAspectRatio="none"></svg>
+            <div class="times" id="times">${PEAK.map(([t], i) => `<button data-peak="${i}" class="${S.peak === i ? "on" : ""}">${t}</button>`).join("")}</div>
+            <p class="peak-note" id="peakNote"></p>
+          </div>
+        </section>
+      </div>
+      <div class="pager-dots" id="pdots"><i class="on"></i><i></i></div>`,
+      mount(el) {
+        const pager = $("#pager", el), dots = $$("#pdots i", el);
+        if (startPage) requestAnimationFrame(() => { pager.scrollLeft = pager.clientWidth; });
+        pager.addEventListener("scroll", () => { const i = Math.round(pager.scrollLeft / pager.clientWidth); dots.forEach((d, k) => d.classList.toggle("on", k === i)); }, { passive: true });
+        dots.forEach((d, i) => d.addEventListener("click", () => pager.scrollTo({ left: i * pager.clientWidth, behavior: "smooth" })));
+        drawPeak(el);
+      },
+    };
+  },
+
+  school() {
+    return {
+      html: `
+      ${topBar()}
+      <h1 class="logo" style="margin-top:6px;font-size:34px">Sh<span class="o"></span>wer<br>enjoyment</h1>
+      <p class="school-btn" style="margin-top:8px">${S.school}</p>
+      <div class="card addr">${I.pin}<span>${ADDR[S.school] || `北京市 · ${S.school}公共浴室`}</span></div>
+      <label class="card search">${I.search}<input id="q" placeholder="搜索学校" value="北京" aria-label="搜索学校"><span>${I.locate}</span></label>
+      <div class="card list" id="list"></div>`,
+      mount(el) {
+        const q = $("#q", el), list = $("#list", el);
+        const draw = () => {
+          const k = q.value.trim();
+          const r = SCHOOLS.filter((s) => s.includes(k));
+          list.innerHTML = r.length ? r.map((s) => `<button data-school="${s}" class="${s === S.school ? "on" : ""}">${s}</button>`).join("") : `<p class="empty">没有找到「${k}」，换个关键词试试</p>`;
+        };
+        q.addEventListener("input", draw); draw();
+      },
+    };
+  },
+
+  /* 洗澡 */
+  wash() {
+    return {
+      html: `
+      <div class="top" style="justify-content:flex-end">${csBtn}</div>
+      <button class="bt" data-act="open-bt" aria-label="蓝牙开阀"><span class="ripple"></span><span class="ripple"></span>${I.bt}蓝牙开阀</button>
+      ${S.seat ? `<p class="sub" style="text-align:center;margin-top:18px;color:var(--teal)">已选 ${S.seat} 号隔间 · 靠近设备 1 米内</p>` : `<p class="sub" style="text-align:center;margin-top:18px">靠近隔间设备 1 米内，轻点即可开阀</p>`}
+      <div class="quick">
+        <button data-act="rules">${I.rule}计费规则</button>
+        <button data-act="open-scan">${I.scan}扫码开阀</button>
+        <button data-go="password">${I.lock}密码开阀</button>
+        <button data-act="end-from-wash">${I.power}结束使用</button>
+        <button data-go="feedback" data-preset="wrench">${I.help}故障申报</button>
+      </div>
+      <div class="duo">
+        <button class="card pressable" data-go="recharge"><span class="coin">¥</span><h4>钱包余额</h4><span class="link">点击充值 ›</span><b class="big num">${money(S.balance)}<small>¥</small></b></button>
+        <button class="card t-card pressable" data-go="temp"><span class="slider-ico">${I.slider}</span><h4>水温预设</h4><span class="link">点击调节 ›</span><b class="big num">${S.temp}<small>℃</small></b></button>
+      </div>`,
+    };
+  },
+
+  temp() {
+    return {
+      cls: "temp-page",
+      html: `
+      ${topBar()}
+      <div class="temp-wave"><svg viewBox="0 0 390 82" preserveAspectRatio="none"><path d="M0 82V30C90-10 150 70 240 40S350 0 390 20v62z" fill="#c0ebe4"/></svg></div>
+      <div class="dial" id="dial">
+        <svg viewBox="0 0 240 240"><path id="arcBg" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="10" stroke-linecap="round"/><path id="arc" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><circle id="knob" r="13" fill="#fff" stroke="#bfe6e1" stroke-width="3"/></svg>
+        <div class="dial__val"><b class="num" id="tv">${S.temp}<small>℃</small></b><span>当前预设</span></div>
+      </div>
+      <div class="temp-slider">${I.snow}<input type="range" id="tr" min="35" max="50" step="1" value="${S.temp}" aria-label="水温">${I.fire}</div>
+      <div class="temp-presets">${[["淋浴舒适", 39], ["冬日暖身", 42], ["快速冲洗", 37]].map(([n, v]) => `<button data-tv="${v}">${n} ${v}℃</button>`).join("")}</div>
+      <p class="temp-tip">小 tip：人洗澡体感最舒服的温度是 38℃–40℃</p>`,
+      mount(el) {
+        const C = 120, R = 96, A0 = 150, SPAN = 240; // 圆弧从 150° 到 390°
+        const pt = (deg) => [C + R * Math.cos(deg * Math.PI / 180), C + R * Math.sin(deg * Math.PI / 180)];
+        const arcPath = (a, b) => { const [x1, y1] = pt(a), [x2, y2] = pt(b); return `M${x1} ${y1}A${R} ${R} 0 ${b - a > 180 ? 1 : 0} 1 ${x2} ${y2}`; };
+        $("#arcBg", el).setAttribute("d", arcPath(A0, A0 + SPAN));
+        const tr = $("#tr", el), dial = $("#dial", el);
+        const set = (v, from) => {
+          v = Math.max(35, Math.min(50, Math.round(v))); S.temp = v;
+          const a = A0 + (v - 35) / 15 * SPAN;
+          $("#arc", el).setAttribute("d", arcPath(A0, Math.max(A0 + .1, a)));
+          const [x, y] = pt(a); $("#knob", el).setAttribute("cx", x); $("#knob", el).setAttribute("cy", y);
+          $("#tv", el).firstChild.nodeValue = v;
+          if (from !== "range") tr.value = v;
+          tr.style.setProperty("--p", ((v - 35) / 15 * 100) + "%");
+          $$("[data-tv]", el).forEach((b) => b.classList.toggle("on", +b.dataset.tv === v));
+          if (S.session) S.session.temp = v;
+        };
+        set(S.temp);
+        tr.addEventListener("input", () => set(tr.valueAsNumber, "range"));
+        $$("[data-tv]", el).forEach((b) => b.addEventListener("click", () => set(+b.dataset.tv)));
+        const drag = (e) => {
+          const r = dial.getBoundingClientRect();
+          let deg = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI;
+          if (deg < 90) deg += 360; // 映射到 150..390
+          deg = Math.max(A0, Math.min(A0 + SPAN, deg));
+          set(35 + (deg - A0) / SPAN * 15);
+        };
+        dial.addEventListener("pointerdown", (e) => { dial.setPointerCapture(e.pointerId); drag(e); dial.onpointermove = drag; });
+        dial.addEventListener("pointerup", () => { dial.onpointermove = null; toast(`已保存：${S.temp}℃，下次开阀自动使用`); });
+      },
+    };
+  },
+
+  password() {
+    const code = "836201";
+    return {
+      html: `
+      ${topBar()}
+      <div class="card pwd"><h3>开阀密码</h3><p class="code num" id="code">******</p></div>
+      <button class="peek" id="peek">${I.eye}<span class="link">长按查看</span></button>
+      <p class="pwd-hint">在隔间面板输入 6 位密码即可开阀<br>密码仅本人可见，请勿告诉他人</p>
+      <div class="center-btns">
+        <button class="btn btn--solid" data-act="open-pwd">已在面板输入，开始洗浴</button>
+        <button class="btn" data-act="change-pwd">修改密码</button>
+      </div>`,
+      mount(el) {
+        const p = $("#peek", el), c = $("#code", el);
+        const show = (on) => { c.textContent = on ? code : "******"; p.querySelector(".link").textContent = on ? "松开隐藏" : "长按查看"; };
+        p.addEventListener("pointerdown", () => show(true));
+        ["pointerup", "pointerleave", "pointercancel"].forEach((t) => p.addEventListener(t, () => show(false)));
+        p.addEventListener("contextmenu", (e) => e.preventDefault());
+      },
+    };
+  },
+
+  /* 开阀中：蓝牙连接 / 扫码 → 成功 → 洗浴中 */
+  opening({ way = "bt" } = {}) {
+    return {
+      cls: "flow-page",
+      html: `
+      <div class="flow-bg"></div>
+      ${topBar()}
+      ${way === "scan" ? `<div class="scan"><i></i></div><p class="flow-msg" id="fm">将取景框对准隔间上的二维码</p>`
+        : `<div class="flow-ring is-loading" id="ring"><span>连接中<small>蓝牙 · ${S.seat ? S.seat + " 号隔间" : "附近设备"}</small></span></div><p class="flow-msg" id="fm">正在连接设备，请保持手机靠近</p>`}
+      <div class="flow-demo"><button data-act="demo-fail">演示：模拟开阀失败</button></div>`,
+      mount(el) {
+        later(() => {
+          if (way === "scan") {
+            $(".scan", el).outerHTML = `<div class="flow-ring" id="ring"><span>开阀<br>成功</span></div>`;
+          } else {
+            const r = $("#ring", el); r.classList.remove("is-loading"); r.innerHTML = "<span>开阀<br>成功</span>";
+          }
+          $("#fm", el).textContent = `祝您使用愉快 · 水温 ${S.temp}℃`;
+          $(".flow-demo", el).remove();
+          startSession();
+          later(() => replace("session"), 1300);
+        }, way === "scan" ? 2200 : 1800);
+      },
+    };
+  },
+
+  fail() {
+    return {
+      html: `
+      <div class="fail-bg"></div>
+      ${topBar()}
+      <div class="card fail-card"><h3>出错了</h3><p>请检查您的蓝牙，确保与设备间距 1 米内</p><i class="face"></i></div>
+      <p class="fail-foot">// 联系客服 000-1258088</p>
+      <div class="fail-btns"><button class="btn btn--ghost" data-go="password">⇄ 换种方式开阀</button><button class="btn" data-act="retry">重试 ↻</button></div>`,
+    };
+  },
+
+  session() {
+    const m = sessionMin();
+    return {
+      html: `
+      <div class="top"><span class="h-title">洗浴中 · ${S.session.seat ? S.session.seat + " 号隔间" : "樱花园澡堂"}</span>${csBtn}</div>
+      <div class="wash">
+        <div class="water"></div>
+        <svg class="prog" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#e3efed" stroke-width="2"/><circle id="pc" cx="50" cy="50" r="47" fill="none" stroke="#2fa39c" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="295.3" stroke-dashoffset="295.3"/></svg>
+        <div class="wash__in"><span style="margin:0 0 6px">已洗浴</span><b class="num" id="el">${mmss(m)}</b><span id="pk">套餐内剩余 ${Math.max(0, PACK_MIN - m).toFixed(0)} 分钟</span></div>
+      </div>
+      <div class="stats">
+        <div class="card stat"><div class="temp-adj"><button data-act="t-" aria-label="降低水温">−</button><b class="num" id="st">${S.session.temp}℃</b><button data-act="t+" aria-label="升高水温">+</button></div><span>水温 · 已稳定</span></div>
+        <div class="card stat"><b class="num" id="fee">¥${money(calc(m).total)}</b><span>当前费用</span></div>
+        <div class="card stat"><b class="num">${money(S.balance)}</b><span>钱包余额</span></div>
+      </div>
+      <div class="card notice" id="note"><span>💧</span><p>水压水温已按你的习惯自动稳定。<b>前 20 分钟</b>按 ¥0.36/分钟计费，超出部分将进入「公益节水计划」。</p></div>
+      <div class="center-btns" style="margin-top:22px"><button class="btn btn--solid" data-act="end" style="width:220px">${I.power.replace('<svg', '<svg width="18" height="18"')}结束使用</button></div>
+      <button class="ff" data-act="ff">演示：快进 5 分钟（演示中 1 秒 = 1 分钟）</button>`,
+      mount(el) {
+        const upd = () => {
+          const m = sessionMin(), c = calc(m);
+          $("#el", el).textContent = mmss(m);
+          $("#fee", el).textContent = "¥" + money(c.total);
+          $("#pc", el).setAttribute("stroke-dashoffset", 295.3 * (1 - Math.min(1, m / PACK_MIN)));
+          $("#pc", el).setAttribute("stroke", m > PACK_MIN ? "#f5a623" : "#2fa39c");
+          $("#pk", el).textContent = m > PACK_MIN ? `已超时 ${durText(m - PACK_MIN)}` : `套餐内剩余 ${Math.ceil(PACK_MIN - m)} 分钟`;
+          const note = $("#note", el);
+          if (m > PACK_MIN && !note.classList.contains("warn")) { note.classList.add("warn"); note.innerHTML = `<span>⏰</span><p><b>已超出 20 分钟</b>。超时费用会用于公益节水计划，结束后可确认捐赠。</p>`; }
+          else if (m > PACK_MIN - 3 && m <= PACK_MIN && !note.dataset.near) { note.dataset.near = 1; note.innerHTML = `<span>🌿</span><p>还有 <b>3 分钟</b>到 20 分钟套餐，可以开始收尾啦。</p>`; }
+          if (S.balance - c.total < 0.5 && !el.dataset.low) { el.dataset.low = 1; toast("余额即将不足，结束后请及时充值"); }
+        };
+        upd(); every(upd, 250);
+      },
+    };
+  },
+
+  /* 我的 */
+  mine() {
+    const cnt = (s) => S.orders.filter((o) => o.status === s).length;
+    return {
+      html: `
+      <div class="top" style="justify-content:flex-end">${csBtn}</div>
+      <div class="me"><span class="avatar">${I.user}</span><div><b>小徐同学</b><span>ID: 20240917</span></div></div>
+      <div class="assets">
+        <button class="card pressable" data-act="soon" data-name="积分">${I.star}<small>积分</small><b class="num">288</b></button>
+        <button class="card pressable" data-act="soon" data-name="优惠券">${I.coupon}<small>优惠券</small><b class="num">3<small style="display:inline">张</small></b></button>
+        <button class="card pressable" data-act="soon" data-name="卡包">${I.wallet}<small>卡包</small><b class="num">1<small style="display:inline">张</small></b></button>
+      </div>
+      <div class="card orders-card">
+        <header><span>我的订单</span><button data-orders="全部">已累计洗澡 ${85 + S.orders.length} 次 ›</button></header>
+        <div class="o-states">
+          <button data-orders="待付款">${I.yen}待付款${cnt("待付款") ? `<em>${cnt("待付款")}</em>` : ""}</button>
+          <button data-orders="已完成">${I.done}已完成</button>
+          <button data-orders="待评价">${I.comment}待评价${cnt("待评价") ? `<em>${cnt("待评价")}</em>` : ""}</button>
+        </div>
+      </div>
+      <div class="menu"><button data-go="password">密码与安全</button><button data-go="support">常见问题</button></div>
+      <div class="mine-foot"><button class="link" data-go="feedback" data-preset="wrench">故障申报</button></div>
+      <div class="center-btns" style="margin-top:16px"><button class="btn" data-act="logout">退出登录</button></div>`,
+    };
+  },
+
+  orders({ status } = {}) {
+    if (status) S.orderFilter.status = status;
+    const f = S.orderFilter;
+    const days = { "全部": 1e9, "最近七天": 7, "近十五天": 15, "近一个月": 30, "近三个月": 90 };
+    const list = S.orders.filter((o) => (f.status === "全部" || o.status === f.status) && (f.time === "全部" || o.isNew || days[f.time] >= 90));
+    return {
+      html: `
+      ${topBar()}
+      <div style="position:relative">
+        <div class="filters"><button data-dd="type">洗澡</button><button data-dd="time">${f.time}</button><button data-dd="status">${f.status === "全部" ? "全部状态" : f.status}</button></div>
+        <div id="dd"></div>
+      </div>
+      <div id="olist">${list.length ? list.map(orderCard).join("") : `<p class="empty">暂无「${f.status}」订单</p>`}</div>`,
+      mount(el) {
+        const host = $("#dd", el);
+        const opts = { type: ["洗澡"], time: ["全部", "最近七天", "近十五天", "近一个月", "近三个月"], status: ["全部", "待付款", "已完成", "待评价"] };
+        $$("[data-dd]", el).forEach((b) => b.addEventListener("click", () => {
+          const k = b.dataset.dd, open = b.classList.contains("open");
+          $$("[data-dd]", el).forEach((x) => x.classList.remove("open")); host.innerHTML = "";
+          if (open) return;
+          b.classList.add("open");
+          const cur = k === "time" ? f.time : k === "status" ? f.status : "洗澡";
+          host.innerHTML = `<div class="dropdown">${opts[k].map((o) => `<button data-opt="${o}" class="${o === cur ? "on" : ""}">${o}</button>`).join("")}</div>`;
+          const scrim = document.createElement("div"); scrim.className = "scrim"; scrim.style.top = "150px"; el.append(scrim);
+          scrim.onclick = () => { host.innerHTML = ""; scrim.remove(); b.classList.remove("open"); };
+          $$("[data-opt]", host).forEach((o) => o.addEventListener("click", () => {
+            if (k === "time") f.time = o.dataset.opt; if (k === "status") f.status = o.dataset.opt;
+            scrim.remove(); replace("orders", {});
+          }));
+        }));
+      },
+    };
+  },
+
+  bill({ id }) {
+    const o = S.orders.find((x) => x.id === id);
+    const base = +(o.fee - o.over).toFixed(2);
+    return {
+      html: `
+      ${topBar(csBtn)}
+      <div class="card bill">
+        <h2>已支付 ${money(o.fee)} 元</h2>
+        <p class="meta">${S.school}樱花园澡堂 ${o.seat} 号隔间<br>订单时间：${o.time}</p>
+        <dl><div><span>洗澡 ${durText(o.minutes)}</span><span>共计 ${money(o.fee)} 元</span></div>
+          <div class="sm"><span>${o.minutes > PACK_MIN ? "20 分钟套餐（封顶）" : `计时 ${durText(o.minutes)} × ¥0.36/分`}</span><span>${money(base)} 元</span></div>
+          ${o.over ? `<div class="sm"><span>超时 ${durText(o.minutes - PACK_MIN)}</span><span>${money(o.over)} 元</span></div>` : ""}</dl>
+      </div>
+      ${o.over ? `<div class="card donate ${o.donated ? "done" : ""}" id="don">
+        ${o.donated ? `<h3>🌱 已捐赠 ${money(o.over)} 元，谢谢你</h3><p>这份超额用水费用已进入<u>公益节水计划</u>，将为山区孩子们添一份干净的水。</p>`
+          : `<h3>可捐赠费用 ${money(o.over)} 元</h3><p>将超额用水的费用用于<u>公益节水计划</u>，为山区孩子们的生活注入一份微光</p>`}
+        <button class="link" data-act="charity" style="margin-top:10px">公益计划详情</button></div>`
+        : `<div class="card donate"><h3>🌿 本次未超时，节水达人！</h3><p>20 分钟内完成洗浴，没有产生超额用水。</p></div>`}
+      <div class="bill-btns"><button class="btn btn--ghost" data-act="rules">${I.rule.replace('<svg', '<svg width="18" height="18"')}计费规则</button>
+        ${o.over ? `<button class="btn ${o.donated ? "" : "btn--solid"}" data-act="donate" data-id="${o.id}" ${o.donated ? "disabled" : ""}>${o.donated ? "已确认捐款" : "确认捐款 ☺"}</button>` : `<button class="btn" data-act="tab-home">回到首页</button>`}</div>
+      <div class="card rate"><h4>为这次服务打分</h4><div class="ends"><span>非常不满意</span><span>非常满意</span></div>
+        <div class="scale">${Array.from({ length: 10 }, (_, i) => `<button data-rate="${i}" data-id="${o.id}" class="${o.rated === i ? "on" : ""}">${i}</button>`).join("")}</div>
+        <button class="link fb-link" data-go="feedback">意见反馈</button></div>`,
+    };
+  },
+
+  recharge() {
+    return {
+      html: `
+      ${topBar()}
+      <div class="card wcard"><div class="wcard__l"><h4>我的钱包</h4><button data-act="refund">申请退款</button></div>
+        <div class="wallet__r" style="border-radius:20px 0 0 20px"><span class="drops">💧💧💧</span><span class="coin">¥</span><span class="sub">// 当前余额</span><b class="big num" id="bal">${money(S.balance)}<small>¥</small></b></div></div>
+      <p style="text-align:right;margin-top:10px"><button class="link" data-orders="全部">查看订单记录</button></p>
+      <h3 class="sec-t">充值金额</h3>
+      <div class="amounts">${[10, 20, 50, 100].map((a) => `<button data-amt="${a}" class="${S.amount === a ? "on" : ""}">充${a}元</button>`).join("")}<button data-amt="custom" class="${[10, 20, 50, 100].includes(S.amount) ? "" : "on"}">${[10, 20, 50, 100].includes(S.amount) ? "自定义" : `${S.amount}元`}</button></div>
+      <h3 class="sec-t">支付方式</h3>
+      <div class="pays">
+        <button data-pay="wechat" class="${S.pay === "wechat" ? "on" : ""}"><i style="background:#3fb950">微</i>微信</button>
+        <button data-pay="alipay" class="${S.pay === "alipay" ? "on" : ""}"><i style="background:#3b82f6">支</i>支付宝</button>
+        <button data-pay="card" class="${S.pay === "card" ? "on" : ""}"><i style="background:#9aa5a4">卡</i>银行卡</button>
+      </div>
+      <div class="paybar"><span>充值金额 <b class="num" style="font-size:22px">${S.amount}</b> 元</span><button class="btn" data-act="pay">去支付</button></div>`,
+      mount(el) {
+        $$("[data-amt]", el).forEach((b) => b.addEventListener("click", (e) => {
+          if (e.target.tagName === "INPUT") return;
+          if (b.dataset.amt !== "custom") { S.amount = +b.dataset.amt; replace("recharge"); return; }
+          b.innerHTML = `<input type="number" min="1" max="500" placeholder="金额" aria-label="自定义金额">`;
+          const inp = b.querySelector("input"); inp.focus();
+          const done = () => { const v = Math.round(+inp.value); if (v >= 1 && v <= 500) { S.amount = v; replace("recharge"); } else if (inp.value) toast("请输入 1–500 元"); };
+          inp.addEventListener("keydown", (e) => e.key === "Enter" && done());
+          inp.addEventListener("blur", done);
+        }, { once: false }));
+        $$("[data-pay]", el).forEach((b) => b.addEventListener("click", () => { S.pay = b.dataset.pay; $$("[data-pay]", el).forEach((x) => x.classList.toggle("on", x === b)); }));
+      },
+    };
+  },
+
+  support() {
+    const QA = [
+      ["机器故障造成的额外扣款", "很抱歉给你带来困扰！设备故障期间产生的费用会在 24 小时内自动退回钱包。也可以在「故障申报」里上传隔间号，我们优先处理。"],
+      ["过往订单的退款进度", "退款一般 1–3 个工作日原路退回。你最近一笔订单状态正常，暂无退款中的记录。"],
+      ["为什么我的卡券无法使用", "卡券需在有效期内、单笔满 3 元可用。你有 3 张优惠券，下次结算时会自动帮你选最划算的一张。"],
+      ["过往账号找回", "请在「我的 › 密码与安全」中通过学号 + 手机验证码找回账号。"],
+      ["他人误用盗用", "请立即修改开阀密码，并告诉我们大致时间，我们会核对扣费记录并冻结异常订单。"],
+    ];
+    return {
+      html: `
+      <div class="top"><button class="back" data-act="back">${I.back}返回</button><span class="h-title">客服中心</span></div>
+      <div class="cs-icons">
+        <button data-go="feedback" data-preset="wrench">${I.help}故障申报</button>
+        <button data-q="1">${I.refund}退款进度</button>
+        <button data-go="feedback">${I.voice}意见反馈</button>
+        <button data-q="3">${I.account}账号找回</button>
+        <button data-act="soon" data-name="校企合作">${I.hands}校企合作</button>
+      </div>
+      <div class="chat" id="chat">
+        <time>今天 ${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, "0")}<br>很高兴为您服务</time>
+        <div class="msg"><span class="bot">💧</span><div class="bubble qs"><p style="margin-bottom:4px">您要咨询的内容是</p>${QA.map(([q], i) => `<button data-q="${i}">${q}</button>`).join("")}</div></div>
+      </div>
+      <form class="inputbar" id="ib"><input id="ci" placeholder="请告诉我您遇到了什么问题" aria-label="输入问题"><button type="submit" aria-label="发送">${I.send}</button></form>`,
+      mount(el) {
+        const chat = $("#chat", el);
+        const add = (html, me) => { const d = document.createElement("div"); d.className = "msg" + (me ? " me" : ""); d.innerHTML = (me ? "" : '<span class="bot">💧</span>') + `<div class="bubble">${html}</div>`; chat.append(d); el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); return d; };
+        const ask = (q, a) => {
+          add(q, true);
+          const t = add('<span class="typing"><span></span><span></span><span></span></span>');
+          later(() => {
+            t.querySelector(".bubble").textContent = a;
+            const s = document.createElement("div"); s.className = "card solved";
+            s.innerHTML = `<p>您的问题是否得到解决</p><div><button class="btn btn--ghost">☹ 继续追问</button><button class="btn">成功解决 ☺</button></div>`;
+            const [no, yes] = s.querySelectorAll("button");
+            no.onclick = () => { s.remove(); $("#ci", el).focus(); };
+            yes.onclick = () => { s.innerHTML = `<p>感谢反馈，祝你洗浴愉快 💧</p>`; };
+            chat.append(s); el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+          }, 900);
+        };
+        el.addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { const [q, a] = QA[+b.dataset.q]; ask(q, a); } });
+        $("#ib", el).addEventListener("submit", (e) => {
+          e.preventDefault(); const v = $("#ci", el).value.trim(); if (!v) return;
+          $("#ci", el).value = "";
+          ask(v.replace(/</g, "&lt;"), /水温|冷|热/.test(v) ? "水温会在开阀后 30 秒内自动稳定。如果仍忽冷忽热，可能是该隔间阀门老化，建议在「故障申报」里告诉我们隔间号。" : /排队|人多|高峰/.test(v) ? "可以在首页查看「高峰预测」，今晚 21:00 前后最拥挤，建议 20:00 左右出发。" : "已收到～我已为你转接人工客服，预计 2 分钟内回复。也可以拨打 000-1258088。");
+        });
+      },
+    };
+  },
+
+  feedback({ preset } = {}) {
+    if (preset) S.feedbackTags = new Set([preset]);
+    const TAGS = [["happy", "满意"], ["sad", "不满意"], ["shower", "花洒"], ["home", "环境"], ["bill", "计费"], ["wallet", "钱包"], ["temp", "水温"], ["wave", "水压"], ["drop", "节水"], ["cs", "客服"], ["wrench", "设备故障"], ["heart", "公益"], ["up", "点赞"], ["down", "吐槽"]];
+    return {
+      html: `
+      ${topBar()}
+      <div class="fb"><h2>意见反馈</h2><p class="sub">Hi！给出你的小建议吧！</p></div>
+      <div class="card fb-card"><h4>问题描述</h4><textarea id="ft" maxlength="200" placeholder="我有一些问题好多问题要讲……"></textarea><p class="count" id="fc">0 / 200</p>
+        <h4 style="margin-top:6px">添加标签 <small>/ 可多选</small></h4>
+        <div class="tags">${TAGS.map(([k, n]) => `<button data-tag="${k}" aria-label="${n}" aria-pressed="${S.feedbackTags.has(k)}" class="${S.feedbackTags.has(k) ? "on" : ""}">${I[k] || ""}</button>`).join("")}</div>
+        <p class="tag-names" id="tn"></p></div>
+      <div class="card fb-card"><h4>联系方式 <small>选填</small></h4><input placeholder="方便我们后续回访" aria-label="联系方式"></div>
+      <div class="center-btns" style="margin-top:26px"><button class="btn" data-act="submit-fb">提交 ✓</button></div>`,
+      mount(el) {
+        const names = Object.fromEntries(TAGS);
+        const upd = () => { $("#tn", el).textContent = S.feedbackTags.size ? "已选：" + [...S.feedbackTags].map((k) => names[k]).join(" · ") : "我不想选"; };
+        $$("[data-tag]", el).forEach((b) => b.addEventListener("click", () => { const k = b.dataset.tag; S.feedbackTags.has(k) ? S.feedbackTags.delete(k) : S.feedbackTags.add(k); b.classList.toggle("on"); b.setAttribute("aria-pressed", S.feedbackTags.has(k)); upd(); }));
+        $("#ft", el).addEventListener("input", (e) => { $("#fc", el).textContent = `${e.target.value.length} / 200`; });
+        upd();
+      },
+    };
+  },
+};
+
+function orderCard(o) {
+  return `<button class="card order pressable ${o.isNew ? "new" : ""}" data-bill="${o.id}">
+    <header><b>${I.shower}洗澡</b><span class="${o.status === "待付款" ? "pend" : ""}">${o.status} ›</span></header>
+    <div class="row"><span>洗澡 ${durText(o.minutes)}</span><span>${money(o.fee)} 元</span></div>
+    <p class="meta">${S.school}樱花园澡堂 · ${o.seat} 号隔间<br>订单时间：${o.time}</p></button>`;
+}
+
+function drawPeak(el) {
+  const svg = $("#chart", el), W = 300, H = 150, max = 120;
+  const pts = PEAK.map(([, v], i) => [20 + i * 65, H - 12 - v / max * (H - 28)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p.join(" ")).join("");
+  const grid = [30, 60, 90, 120].map((v) => { const y = H - 12 - v / max * (H - 28); return `<line x1="20" x2="${W}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.8)" stroke-dasharray="3 4"/><text x="0" y="${y + 4}" font-size="10" fill="#7a8f8d">${v}</text>`; }).join("");
+  const sel = () => {
+    const [t, v] = PEAK[S.peak], [x, y] = pts[S.peak];
+    svg.innerHTML = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3cc" stop-opacity=".6"/><stop offset="1" stop-color="#8fd3cc" stop-opacity="0"/></linearGradient></defs>${grid}
+      <path d="${line}L${pts.at(-1)[0]} ${H - 12}L20 ${H - 12}z" fill="url(#g)"/><path d="${line}" fill="none" stroke="#2fa39c" stroke-width="2.2"/>
+      <line x1="${x}" x2="${x}" y1="${y}" y2="${H - 12}" stroke="#2fa39c" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#2fa39c" stroke-width="2.4"/>`;
+    $$("#times button", el).forEach((b, i) => b.classList.toggle("on", i === S.peak));
+    const busy = v >= 70;
+    $("#peakNote", el).innerHTML = `${t} 预计人流指数 <b>${v}</b>，${busy ? "比较拥挤，排队可能超过 10 分钟。建议改到 <b>20:00</b> 前出发。" : "比较宽松，现在出发基本不用排队。"}`;
+  };
+  $$("#times button", el).forEach((b) => b.addEventListener("click", () => { S.peak = +b.dataset.peak; sel(); }));
+  sel();
+}
+
+function startSession() {
+  if (S.session) return;
+  S.session = { start: Date.now(), extra: 0, temp: S.temp, seat: S.seat || 37 };
+}
+function endSession() {
+  const m = sessionMin(), c = calc(m);
+  const o = { id: nextId++, minutes: m, fee: c.total, over: c.over, time: nowText(), seat: S.session.seat, status: "待评价", rated: null, donated: false, isNew: true };
+  S.orders.forEach((x) => (x.isNew = false));
+  S.orders.unshift(o);
+  S.balance = +(S.balance - c.total).toFixed(2);
+  S.session = null; S.seat = null; S.relax = true;
+  stack = [{ name: "mine" }, { name: "bill", params: { id: o.id } }];
+  render("bill", { id: o.id }, "fade");
+  toast(`洗浴结束 · 已扣费 ¥${money(c.total)}`);
+}
+function confetti() {
+  const box = document.createElement("div"); box.className = "confetti";
+  const colors = ["#f5a6a0", "#8fd3cc", "#f5d76e", "#a8c3f0", "#c4b5f0"];
+  box.innerHTML = Array.from({ length: 60 }, () => `<i style="left:${Math.random() * 100}%;background:${colors[Math.floor(Math.random() * 5)]};animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .4}s;transform:rotate(${Math.random() * 180}deg)"></i>`).join("");
+  app.append(box); setTimeout(() => box.remove(), 3600);
+}
+const RULES = `<h3>计费规则</h3><ul><li>按分钟计费：¥0.36 / 分钟，开阀即开始计时</li><li>单次 20 分钟封顶 ¥7.20</li><li>超出 20 分钟的部分按 ¥0.5 / 分钟收取，结束后可一键捐给「公益节水计划」</li><li>余额不足 ¥0.5 时将提醒充值，不会突然断水</li></ul><div class="btns one"><button class="btn" data-close>知道了</button></div>`;
+
+/* ---------------- 交互分发 ---------------- */
+app.addEventListener("click", (e) => {
+  const t = e.target.closest("button, [data-go]");
+  if (!t) return;
+  if (t.dataset.tab) {
+    if (t.dataset.tab === "wash" && S.session) return tab("session");
+    return tab(t.dataset.tab);
+  }
+  if (t.dataset.go) {
+    const name = t.dataset.go;
+    if (name === "seats") return go("seats", { page: +(t.dataset.page || 0) });
+    if (name === "feedback") return go("feedback", { preset: t.dataset.preset });
+    return go(name, {});
+  }
+  if (t.dataset.orders) return go("orders", { status: t.dataset.orders });
+  if (t.dataset.bill) return go("bill", { id: +t.dataset.bill });
+  if (t.dataset.school) { S.school = t.dataset.school; toast(`已切换到 ${S.school}`); return tab("home"); }
+  if (t.dataset.seat) { S.seat = +t.dataset.seat; return replace("seats", {}); }
+  if (t.dataset.locker) { S.locker = +t.dataset.locker; $$(".locker").forEach((l) => l.classList.toggle("sel", l === t)); return toast(`已为你预留 ${+t.dataset.locker < 14 ? 1 : 2} 号柜 ${+t.dataset.locker + 1} 号格，15 分钟内有效`); }
+  if (t.dataset.rate) {
+    const o = S.orders.find((x) => x.id === +t.dataset.id); o.rated = +t.dataset.rate;
+    if (o.status === "待评价") o.status = "已完成";
+    $$(".scale button").forEach((b) => b.classList.toggle("on", b === t));
+    return toast(o.rated >= 7 ? "谢谢你的好评 ☺" : "收到，我们会继续改进");
+  }
+  const act = t.dataset.act;
+  if (!act) return;
+  switch (act) {
+    case "back": return back();
+    case "tab-home": return tab("home");
+    case "relax-off": S.relax = false; return t.closest(".relax").remove();
+    case "seat-go": return tab("wash");
+    case "rules": return sheet(RULES);
+    case "open-bt": case "retry":
+      if (S.session) return tab("session");
+      if (S.balance < 0.5) { toast("余额不足 ¥0.5，请先充值"); return go("recharge", {}); }
+      return act === "retry" ? replace("opening", { way: "bt" }) : go("opening", { way: "bt" });
+    case "open-scan":
+      if (S.balance < 0.5) { toast("余额不足 ¥0.5，请先充值"); return go("recharge", {}); }
+      return go("opening", { way: "scan" });
+    case "open-pwd":
+      if (S.balance < 0.5) { toast("余额不足 ¥0.5，请先充值"); return go("recharge", {}); }
+      startSession(); toast("开阀成功，祝您使用愉快"); return tab("session");
+    case "demo-fail": return replace("fail", {});
+    case "change-pwd": return toast("已发送验证码到 138****0917（演示）");
+    case "end-from-wash": return S.session ? endSession() : toast("当前没有进行中的洗浴");
+    case "end":
+      return sheet(`<h3>结束本次洗浴？</h3><p style="text-align:center;margin-top:10px">已洗浴 ${durText(sessionMin())} · 预计扣费 ¥${money(calc(sessionMin()).total)}</p><div class="btns"><button class="btn btn--ghost" data-close>再洗一会</button><button class="btn btn--solid" data-close data-act="end-confirm">结束并关阀</button></div>`);
+    case "end-confirm": return endSession();
+    case "ff": if (S.session) { S.session.extra += 5; toast("已快进 5 分钟"); } return;
+    case "t-": case "t+":
+      S.session.temp = Math.max(35, Math.min(50, S.session.temp + (act === "t+" ? 1 : -1))); S.temp = S.session.temp;
+      return ($("#st").textContent = S.session.temp + "℃");
+    case "donate": {
+      const o = S.orders.find((x) => x.id === +t.dataset.id); o.donated = true;
+      confetti(); toast("谢谢你，这份心意已送达 🌱", 2400);
+      return replace("bill", { id: o.id });
+    }
+    case "charity": return sheet(`<h3>公益节水计划</h3><p style="margin-top:12px">超出 20 分钟套餐的用水费用，可由你自愿捐给合作公益机构，用于为山区学校修建净水设施。</p><p>本学期已有 <b style="color:var(--teal)">1,286</b> 名同学参与，累计捐赠 ¥3,412.50。</p><div class="btns one"><button class="btn" data-close>好的</button></div>`);
+    case "pay": {
+      const w = sheet(`<h3>${{ wechat: "微信", alipay: "支付宝", card: "银行卡" }[S.pay]}支付</h3><div class="pay-anim"><i></i></div><p style="text-align:center">正在支付 ¥${S.amount}…</p>`);
+      setTimeout(() => {
+        S.balance = +(S.balance + S.amount).toFixed(2);
+        w.querySelector(".pay-anim").innerHTML = '<span class="pay-ok">✓</span>';
+        w.querySelector("p").textContent = `充值成功，当前余额 ¥${money(S.balance)}`;
+        setTimeout(() => { w.remove(); replace("recharge"); }, 900);
+      }, 1200);
+      return;
+    }
+    case "refund": return sheet(`<h3>申请退款</h3><p style="text-align:center;margin-top:10px">余额 ¥${money(S.balance)} 将在 1–3 个工作日内原路退回。<br>退款后余额清零，开阀前需要重新充值。</p><div class="btns"><button class="btn btn--ghost" data-close>再想想</button><button class="btn" data-close data-act="refund-ok">确认退款</button></div>`);
+    case "refund-ok": toast("退款申请已提交（演示中不会真的扣除余额）"); return;
+    case "submit-fb": {
+      const v = $("#ft")?.value.trim();
+      if (!v) { toast("先写一句话描述问题吧"); return $("#ft").focus(); }
+      toast("提交成功，我们会在 24 小时内回复你 ✓", 2200); S.feedbackTags = new Set(); return back();
+    }
+    case "soon": return toast(`「${t.dataset.name}」在本原型中未展开`);
+    case "logout": return toast("演示账号，无需退出 ☺");
+  }
+});
+
+/* ---------------- 启动 ---------------- */
+if (window === top) document.documentElement.classList.add("is-standalone");
+const entry = new URLSearchParams(location.search).get("entry");
+const tick = () => { const d = new Date(); document.getElementById("clock").textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+tick(); setInterval(tick, 20000);
+if (entry === "wash") tab("wash");
+else if (entry === "session") { startSession(); S.session.extra = 17; tab("session"); }
+else if (entry === "seats") { tab("home"); go("seats", { page: 0 }); }
+else if (entry === "peak") { tab("home"); go("seats", { page: 1 }); }
+else if (entry === "bill") { tab("mine"); go("bill", { id: 1 }); }
+else if (entry === "mine") tab("mine");
+else tab("home");
+})();
+</script>
+<link rel="stylesheet" href="phone.css">
+<script src="entry.js?v=horizontal-1"></script>
+</body>
+</html>

@@ -19,353 +19,43 @@
     ["洗浴中", "体验中断频繁", "水温、水压不稳定，开阀系统不灵敏", "多种开阀方式 · 水温 / 水压智能调控", "多种开阀方式保证洗浴流畅开始；自动稳定水温 / 水压，根据用户习惯预设舒适参数"],
     ["洗浴后", "状态切换生硬", "洗浴后直接回到校园环境，放松戛然而止", "公益捐款 · 状态回归引导", "洗浴结束后自动公益捐款带来情绪价值；基于用户日程推送轻量提醒"],
   ];
-  const SCREENS = {
-    home: ["首页", "home.webp", "点开澡位卡片或高峰预测，再从底栏进入洗浴。", [
-      ["选择学校", "school", 5, 24, 43, 8], ["澡位空余", "seats", 5, 37, 41, 25],
-      ["高峰预测", "peak", 86, 37, 14, 25], ["我的钱包", "recharge", 5, 64, 90, 23],
-    ]],
-    seats: ["澡位空余", "seats.png", "查看各澡位的占用情况和剩余时间。点右侧箭头可查看储物柜和高峰预测。", [
-      ["储物柜与高峰预测", "peak", 86, 40, 14, 12],
-    ]],
-    peak: ["储物柜与高峰预测", "peak.png", "选择时段，比较预计人流并安排出发时间。", [
-      ["澡位空余", "seats", 0, 39, 12, 10],
-    ]],
-    school: ["选择学校", "school.png", "点列表中的学校预览切换结果。", [
-      ["北京工业大学", "choose-school:北京工业大学", 7, 42, 43, 5],
-      ["北京航空航天大学", "choose-school:北京航空航天大学", 7, 47, 43, 5],
-      ["北京服装学院", "choose-school:北京服装学院", 7, 76, 43, 5],
-    ]],
-    shower: ["洗浴", "shower.webp", "先设置水温，再模拟开阀。也可以查看密码开阀和故障处理界面。", [
-      ["客服", "support", 81, 6, 17, 8], ["蓝牙开阀", "start", 23, 16, 54, 26],
-      ["扫码开阀", "start", 25, 48, 17, 9], ["密码开阀", "password", 42, 48, 17, 9],
-      ["结束使用", "end", 59, 48, 17, 9], ["故障申报", "feedback", 76, 48, 23, 9],
-      ["钱包充值", "recharge", 5, 59, 52, 23], ["水温预设", "temperature", 60, 59, 36, 23],
-    ]],
-    temperature: ["水温预设", "temperature.png", "滑动调节水温，返回洗浴页后会沿用这次设置。", []],
-    password: ["密码开阀", "password.png", "点密码卡片，使用预填的演示密码开阀。", [
-      ["使用演示密码开阀", "start", 5, 30, 90, 24],
-    ]],
-    success: ["洗浴进行中", "success.png", "演示中每秒代表 1 分钟。结束后可查看扣费和公益捐款。", []],
-    failure: ["开阀失败", "failure.png", "蓝牙开阀失败时，可以重试或改用密码开阀。", [
-      ["改用密码开阀", "password", 6, 57, 44, 8], ["重试开阀", "start", 50, 57, 45, 8],
-    ]],
-    recharge: ["钱包充值", "recharge.png", "选一个金额，点击「去支付」模拟充值。", [
-      ["查看订单记录", "orders", 65, 35, 31, 8],
-      ...[10, 20, 50, 100].map((amount, i) => [`充 ${amount} 元`, `amount:${amount}`, 4 + i * 23.4, 46, 22, 11]),
-      ["去支付", "pay", 68, 89, 30, 10],
-    ]],
-    mine: ["我的", "mine.webp", "按订单状态查看记录，也可以从这里联系浴室客服。", [
-      ["客服", "support", 81, 6, 17, 8], ["全部订单", "orders:全部", 5, 36, 90, 6],
-      ["待付款", "orders:待付款", 6, 42, 28, 14], ["已完成", "orders:已完成", 35, 42, 28, 14], ["待评价", "orders:待评价", 64, 42, 29, 14],
-      ["常见问题", "support", 6, 68, 88, 8], ["故障申报", "feedback", 35, 76, 33, 7],
-    ]],
-    orders: ["洗浴订单", "orders.webp", "可展开时间筛选，或查看一笔示例订单。", [
-      ["按时间筛选", "filter", 33, 10, 34, 9], ["查看订单详情", "detail", 5, 18, 90, 19],
-    ]],
-    filter: ["订单筛选", "filter.png", "选择时间范围后返回订单列表。订单内容为演示数据。", [
-      ...["全部", "最近七天", "最近十五天", "近一个月", "近三个月"].map((period, i) => [`筛选${period}`, `period:${period}`, 30, 18.5 + i * 3.3, 40, 3.3]),
-    ]],
-    detail: ["订单详情", "detail.webp", "查看示例账单、公益捐款入口和服务评分。", [
-      ["查看公益捐款", "donation", 52, 55, 41, 8], ["意见反馈", "feedback", 74, 77, 24, 9],
-    ]],
-    donation: ["确认捐款", "donation.png", "查看洗浴后的回执，也可以在原型里确认公益捐款。", [
-      ["确认捐款", "donate", 52, 54, 44, 9], ["意见反馈", "feedback", 74, 76, 24, 10],
-      ["客服", "support", 84, 6, 16, 8],
-    ]],
-    support: ["客服中心", "support.png", "从客服中心可转到意见反馈。", [
-      ["意见反馈", "feedback", 39, 11, 21, 11],
-    ]],
-    feedback: ["意见反馈", "feedback.png", "可试填一条意见。提交后只在当前原型显示回执。", [
-      ["提交意见", "submit", 31, 84, 38, 11],
-    ]],
-  };
-  const SCREEN_ASSETS = A + "screens/";
-  const PROTOTYPE_TABS = [["首页", "home"], ["洗浴", "shower"], ["我的", "mine"]];
-  const TABBED_SCREENS = new Set(["home", "seats", "peak", "school", "shower", "mine", "orders", "filter", "detail", "donation"]);
-  const WASH_SCREENS = new Set(["shower", "temperature", "password", "success", "failure"]);
-  const PEAK = [["19:30", 30], ["20:00", 45], ["20:30", 45], ["21:00", 88], ["21:30", 104]];
-  const ORDER_STATES = [["待付款", 0], ["已完成", 3], ["待评价", 1]];
-
-  const sideButton = (label, action, primary = false) => `<button type="button" data-sh-action="${action}"${primary ? ' class="sh-action--primary"' : ""}>${label}</button>`;
-  const metric = (label, value, action = "") => {
-    const content = `<span>${label}</span><strong>${value}</strong>`;
-    return action ? `<button type="button" class="sh-metric" data-sh-action="${action}">${content}<span class="sh-metric__arrow" aria-hidden="true">↗</span></button>` : `<div class="sh-metric">${content}</div>`;
-  };
-  const metrics = (...items) => `<div class="sh-metrics">${items.join("")}</div>`;
-
+  /* 交互原型：prototypes/shower.html 是用代码重建的真实手机 App，这里只负责嵌入与缩放 */
+  const TRIES = [
+    ["", "查澡位 · 看高峰预测", "首页点「澡位空余」，选一个空位；左右滑动看储物柜和高峰预测"],
+    ["wash", "开阀 → 洗浴 → 结算", "点「蓝牙开阀」，洗浴中可调水温、快进时间，结束后看账单"],
+    ["session", "超时提醒 · 公益捐款", "直接进入快到 20 分钟的洗浴，体验超时提醒和结束后的捐款"],
+    ["mine", "订单 · 客服 · 反馈", "查看订单、给服务打分，或在客服中心问个问题"],
+  ];
   function mountPrototype(root) {
-    const phone = root.querySelector("#shApp");
-    const screen = phone.querySelector(".sh-phone__image");
-    const overlay = phone.querySelector(".sh-phone__controls");
-    const demo = root.querySelector(".sh-demo");
-    const panel = demo.querySelector(".sh-demo__side");
-    const name = panel.querySelector("#shScreenName");
-    const help = panel.querySelector("#shScreenHelp");
-    const status = panel.querySelector("#shScreenStatus");
-    const board = panel.querySelector("#shScreenBoard");
-    const actions = panel.querySelector("#shScreenActions");
-    const tabs = [...panel.querySelectorAll(".sh-demo__tabs button")];
-    const back = panel.querySelector(".sh-demo__back");
-    const history = [];
-    let current = "home", step = "home", balance = 1009, amount = 10, temperature = 45, peak = 0;
-    let school = "北京服装学院", orderPeriod = "全部", orderState = "全部", feedback = "", donated = false;
-    let run = null, started = 0, minutes = 0, sessionTemp = 45, receipt = null;
-    const yuan = (cents) => (cents / 100).toFixed(2);
-    const currentFee = () => Math.min(minutes * 10, balance);
-    const boothStatus = () => `已洗浴 ${minutes} 分钟 · 水温 ${sessionTemp}℃ · 预计扣费 ¥${yuan(currentFee())}`;
-    const peakStatus = () => {
-      const [time, index] = PEAK[peak];
-      return `${time} · 人流指数 ${index} · ${index >= 70 ? "预计较拥挤" : "预计较宽松"}`;
+    const host = root.querySelector(".sh-demo2"), screen = host.querySelector(".sh-demo2__screen");
+    const frame = host.querySelector("iframe"), open = host.querySelector(".sh-demo2__open");
+    const W = 390, H = 844;
+    const fit = () => {
+      const avail = host.clientWidth - 8;
+      const view = document.getElementById("wvScroll");
+      const maxH = App.isCompact() ? H : Math.max(480, (view?.clientHeight || innerHeight) - 130);
+      const s = Math.min(1, avail / W, maxH / H);
+      frame.style.transform = `scale(${s})`;
+      screen.style.width = `${W * s}px`;
+      screen.style.height = `${H * s}px`;
     };
-    const hit = ([label, action, x, y, w, h]) => `<button type="button" class="sh-hit" data-sh-action="${action}" aria-label="${label}" style="--hit-x:${x}%;--hit-y:${y}%;--hit-w:${w}%;--hit-h:${h}%"></button>`;
-    screen.addEventListener("load", () => {
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) screen.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 170 });
+    const setEntry = (entry, focus) => {
+      const url = `prototypes/shower.html${entry ? "?entry=" + entry : ""}`;
+      frame.src = url; open.href = url;
+      host.querySelectorAll("[data-entry]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.entry === entry)));
+      if (focus) App.lcd.say(`PROTO · ${TRIES.find((t) => t[0] === entry)[1]}`, 1600);
+    };
+    host.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-entry]");
+      if (!b) return;
+      App.sound.key(); setEntry(b.dataset.entry, true);
     });
-
-    function render(message = "") {
-      const [label, file, instruction, hotspots] = SCREENS[current];
-      phone.dataset.screen = current;
-      screen.alt = `${label}界面`;
-      if (App.isPhone() || App.isCompact()) {
-        App.mobileImages.set(screen, SCREEN_ASSETS + file, { eager: screen.hasAttribute("src") });
-      } else if (screen.getAttribute("src") !== SCREEN_ASSETS + file) screen.src = SCREEN_ASSETS + file;
-      name.textContent = label;
-      help.textContent = instruction;
-      tabs.forEach((tab) => {
-        if (tab.dataset.shAction === `tab:${step}`) tab.setAttribute("aria-current", "step");
-        else tab.removeAttribute("aria-current");
-      });
-      back.hidden = ["home", "shower", "mine"].includes(current);
-      const controls = [...hotspots];
-      if (current !== "home" && current !== "shower" && current !== "mine") controls.unshift(["返回上一页", "back", 3, 5.5, 28, 7]);
-      if (TABBED_SCREENS.has(current)) PROTOTYPE_TABS.forEach(([tab, key], i) => controls.push([tab, `tab:${key}`, 12 + i * 25.7, 91, 24, 9]));
-      let extras = "";
-      let dashboard = "";
-      let shortcuts = [];
-      switch (current) {
-        case "home":
-          dashboard = metrics(metric("澡位空余", "72%", "seats"), metric("预测下次高峰", "20:00", "peak"), metric("钱包余额", `¥${yuan(balance)}`, "recharge"));
-          shortcuts = [["去洗澡", "tab:shower", true]];
-          if (school !== "北京服装学院") extras = `<span class="sh-readout sh-readout--school">▸ ${school}</span>`;
-          if (balance !== 1009) extras += `<span class="sh-readout sh-readout--home-balance">${yuan(balance)}¥</span>`;
-          break;
-        case "seats":
-          dashboard = metrics(metric("当前澡位空余", "72%"), metric("预测下次高峰", "20:00", "peak"));
-          shortcuts = [["去洗澡", "tab:shower", true]];
-          break;
-        case "peak":
-          extras = `<input class="sh-range sh-range--peak" type="range" aria-label="选择预测时段" aria-valuetext="${peakStatus()}" min="0" max="4" value="${peak}">`;
-          dashboard = `<div class="sh-forecast" role="group" aria-label="选择预测时段">${PEAK.map(([hour, index], i) => `<button type="button" data-sh-action="peak:${i}" aria-pressed="${i === peak}" aria-label="${hour}，人流指数 ${index}"><span class="sh-forecast__bar" aria-hidden="true"><i style="--sh-fill:${(index / 120) * 100}%"></i></span><span>${hour}</span></button>`).join("")}</div>`;
-          message = peakStatus();
-          shortcuts = [["去洗澡", "tab:shower", true], ["查看澡位", "seats"]];
-          break;
-        case "shower":
-          dashboard = metrics(metric("水温预设", `${temperature}℃`, "temperature"), metric("钱包余额", `¥${yuan(balance)}`, "recharge"));
-          shortcuts = [[run === null ? "模拟蓝牙开阀" : "继续洗浴", "start", true]];
-          if (run === null) shortcuts.push(["查看开阀失败", "failure"]);
-          if (temperature !== 45) extras += `<span class="sh-readout sh-readout--preset">${temperature}℃</span>`;
-          if (balance !== 1009) extras += `<span class="sh-readout sh-readout--shower-balance">${yuan(balance)}¥</span>`;
-          break;
-        case "temperature":
-          extras = `<output class="sh-readout sh-readout--temperature" for="shTemperature" id="shTemperatureValue">${temperature}<small>℃</small></output>
-            <input class="sh-range sh-range--temperature" id="shTemperature" type="range" aria-label="调节水温" aria-valuetext="${temperature} 摄氏度" min="36" max="45" value="${temperature}">`;
-          dashboard = `<div class="sh-setpoint"><button type="button" aria-label="降低一度" data-sh-action="temp:-1">−</button><output id="shBoardTemp">${temperature}℃</output><button type="button" aria-label="提高一度" data-sh-action="temp:1">+</button></div>`;
-          shortcuts = [["保存并返回", "back", true]];
-          break;
-        case "password": shortcuts = [["使用演示密码开阀", "start", true]]; break;
-        case "success":
-          controls[0] = ["返回洗浴", "tab:shower", 3, 5.5, 28, 7];
-          extras = `<div class="sh-session"><p id="shRunTime">${boothStatus()}</p>${sideButton("结束洗浴", "end")}</div>`;
-          dashboard = metrics(metric("已洗浴", `<span id="shBoardElapsed">${minutes} 分钟</span>`), metric("当前水温", `${sessionTemp}℃`), metric("预计扣费", `<span id="shBoardFee">¥${yuan(currentFee())}</span>`));
-          shortcuts = [["结束洗浴", "end", true]];
-          break;
-        case "failure": shortcuts = [["重试开阀", "start", true], ["改用密码开阀", "password"]]; break;
-        case "recharge":
-          if (balance !== 1009) extras = `<span class="sh-readout sh-readout--wallet">${yuan(balance)}¥</span>`;
-          if (amount !== 10) extras += `<span class="sh-readout sh-readout--amount">充值金额 ${amount} 元</span>`;
-          dashboard = `<div class="sh-amounts" role="group" aria-label="选择充值金额">${[10, 20, 50, 100].map((value) => `<button type="button" data-sh-action="amount:${value}" aria-pressed="${amount === value}">¥${value}</button>`).join("")}</div>`;
-          shortcuts = [["模拟支付", "pay", true], ["查看订单", "orders:全部"]];
-          message ||= `已选 ¥${amount} · 当前余额 ¥${yuan(balance)}`;
-          break;
-        case "mine":
-          dashboard = metrics(...ORDER_STATES.map(([state, count]) => metric(state, `${count} 笔`, `orders:${state}`)));
-          shortcuts = [["全部订单", "orders:全部", true], ["联系客服", "support"]];
-          break;
-        case "orders": {
-          const states = orderState === "全部" ? ORDER_STATES : ORDER_STATES.filter(([state]) => state === orderState);
-          if (orderState === "待付款") {
-            const detail = controls.find(([, action]) => action === "detail");
-            controls.splice(controls.indexOf(detail), 1);
-            extras = `<div class="sh-empty-orders">暂无待付款订单</div>`;
-          }
-          dashboard = metrics(...states.map(([state, count]) => metric(state, count ? "查看记录" : "暂无订单", count ? "detail" : "")));
-          message = `${orderState} · ${orderPeriod}`;
-          shortcuts = [["筛选时间", "filter", true]];
-          if (orderState !== "全部") shortcuts.push(["全部订单", "orders:全部"]);
-          break;
-        }
-        case "filter":
-          dashboard = `<div class="sh-amounts sh-periods">${hotspots.map(([option, action]) => sideButton(option.replace(/^筛选/, ""), action)).join("")}</div>`;
-          break;
-        case "detail": shortcuts = [["公益捐款", "donation"]]; break;
-        case "donation":
-          if (receipt) {
-            extras = `<div class="sh-receipt"><strong>已扣费 ¥${yuan(receipt.fee)}</strong><span>本次洗浴 ${receipt.minutes} 分钟 · ${receipt.temperature}℃</span><span>钱包余额 ¥${yuan(balance)}</span></div>`;
-            extras += `<span class="sh-readout sh-readout--donation">可捐赠 ¥${yuan(Math.min(receipt.fee, 1))}</span>`;
-            dashboard = metrics(metric("本次扣费", `¥${yuan(receipt.fee)}`), metric("洗浴时长", `${receipt.minutes} 分钟`), metric("钱包余额", `¥${yuan(balance)}`));
-          }
-          if (donated) extras += `<span class="sh-readout sh-readout--donated">已确认捐款</span>`;
-          else shortcuts = [["确认捐款", "donate", true]];
-          break;
-        case "support": shortcuts = [["意见反馈", "feedback"]]; break;
-        case "feedback":
-          extras = `<textarea id="shFeedback" class="sh-feedback" aria-label="意见反馈内容" placeholder="写下你的意见" maxlength="250"></textarea>`;
-          break;
-      }
-      overlay.innerHTML = controls.map(hit).join("") + extras;
-      if (current === "recharge") {
-        overlay.querySelectorAll('[data-sh-action^="amount:"]').forEach((button) => {
-          button.setAttribute("aria-pressed", String(button.dataset.shAction === `amount:${amount}`));
-        });
-      }
-      if (current === "donation") overlay.querySelector('[data-sh-action="donate"]').disabled = donated;
-      if (current === "feedback") overlay.querySelector("textarea").value = feedback;
-      status.textContent = message;
-      board.innerHTML = dashboard;
-      actions.innerHTML = shortcuts.map(([label, action, primary]) => sideButton(label, action, primary)).join("");
-      if (current === "temperature") updateTemperature(temperature, false);
-    }
-
-    function updateTemperature(value, announce = true) {
-      temperature = Math.min(45, Math.max(36, value));
-      const field = overlay.querySelector("#shTemperature");
-      field.value = temperature;
-      field.setAttribute("aria-valuetext", `${temperature} 摄氏度`);
-      overlay.querySelector("#shTemperatureValue").firstChild.nodeValue = temperature;
-      board.querySelector("#shBoardTemp").textContent = `${temperature}℃`;
-      board.querySelector('[data-sh-action="temp:-1"]').setAttribute("aria-disabled", String(temperature === 36));
-      board.querySelector('[data-sh-action="temp:1"]').setAttribute("aria-disabled", String(temperature === 45));
-      if (announce) status.textContent = `当前预设 ${temperature}℃`;
-    }
-
-    function updatePeak(value) {
-      peak = value;
-      const field = overlay.querySelector(".sh-range--peak");
-      field.value = peak;
-      field.setAttribute("aria-valuetext", peakStatus());
-      board.querySelectorAll(".sh-forecast button").forEach((button, i) => button.setAttribute("aria-pressed", String(i === peak)));
-      status.textContent = peakStatus();
-    }
-
-    function go(next, { replace = false, tab = false, message = "" } = {}) {
-      if (!replace && !tab && next !== current) history.push(current);
-      if (tab) history.length = 0;
-      if (WASH_SCREENS.has(next)) step = "shower";
-      else if (["home", "seats", "peak", "school"].includes(next)) step = "home";
-      else if (["mine", "orders", "filter", "detail", "donation"].includes(next)) step = "mine";
-      current = next;
-      render(message);
-    }
-
-    function act(action) {
-      const [type, value] = action.split(":");
-      switch (type) {
-        case "tab": go(value, { tab: true }); break;
-        case "back": go(history.pop() || "home", { replace: true }); break;
-        case "choose-school": school = value; go("home", { tab: true, message: `已选择${school}` }); break;
-        case "orders": orderState = value || "全部"; go("orders"); break;
-        case "peak": if (value === undefined) go("peak"); else updatePeak(Number(value)); break;
-        case "temp": updateTemperature(temperature + Number(value)); break;
-        case "period":
-          orderPeriod = value;
-          history.pop();
-          go("orders", { replace: true });
-          break;
-        case "amount": amount = Number(value); render(); break;
-        case "pay":
-          balance += amount * 100;
-          App.sound.ok();
-          render(`模拟充值成功 · 当前余额 ¥${yuan(balance)}`);
-          break;
-        case "start":
-          if (run === null && balance === 0) {
-            go("recharge", { message: "钱包余额不足，请先模拟充值。" });
-            break;
-          }
-          if (run === null) {
-            minutes = 0;
-            sessionTemp = temperature;
-            started = Date.now();
-            run = setInterval(() => {
-              minutes = Math.floor((Date.now() - started) / 1000);
-              const time = overlay.querySelector("#shRunTime");
-              if (!time) return;
-              time.textContent = boothStatus();
-              board.querySelector("#shBoardElapsed").textContent = `${minutes} 分钟`;
-              board.querySelector("#shBoardFee").textContent = `¥${yuan(currentFee())}`;
-            }, 500);
-            App.sound.ok();
-          }
-          go("success");
-          break;
-        case "end":
-          if (run === null) {
-            status.textContent = "请先模拟开阀。";
-            break;
-          }
-          clearInterval(run);
-          run = null;
-          minutes = Math.floor((Date.now() - started) / 1000);
-          receipt = { minutes, fee: currentFee(), temperature: sessionTemp };
-          balance -= receipt.fee;
-          donated = false;
-          go("donation", { tab: true, message: `洗浴结束 · 本次扣费 ¥${yuan(receipt.fee)} · 休息一下，再回到校园日程` });
-          App.sound.ok();
-          break;
-        case "donate":
-          if (donated) break;
-          donated = true;
-          render("已确认模拟捐款");
-          App.sound.ok();
-          break;
-        case "submit":
-          if (!feedback.trim()) {
-            status.textContent = "请先填写意见。";
-            overlay.querySelector("textarea").focus({ preventScroll: true });
-            break;
-          }
-          feedback = "";
-          render("已提交演示反馈");
-          App.sound.ok();
-          break;
-        default: go(type);
-      }
-    }
-
-    demo.addEventListener("click", (e) => {
-      const button = e.target.closest("[data-sh-action]");
-      if (!button || button.getAttribute("aria-disabled") === "true") return;
-      const fromPhone = phone.contains(button);
-      App.sound.tick(1);
-      act(button.dataset.shAction);
-      if (e.detail === 0 && !button.isConnected) {
-        const container = fromPhone ? overlay : panel;
-        const next = [...container.querySelectorAll("button:not(:disabled)")].find((item) => item.dataset.shAction === button.dataset.shAction);
-        (next || (fromPhone ? phone : name)).focus({ preventScroll: true });
-      }
-    });
-    overlay.addEventListener("input", (e) => {
-      const field = e.target;
-      if (field.id === "shTemperature") {
-        updateTemperature(field.valueAsNumber);
-      } else if (field.classList.contains("sh-range--peak")) {
-        updatePeak(field.valueAsNumber);
-      } else if (field === overlay.querySelector("textarea")) {
-        feedback = field.value;
-      }
-    });
-    render();
-    return () => clearInterval(run);
+    frame.addEventListener("mouseenter", () => document.body.classList.add("in-frame"));
+    frame.addEventListener("mouseleave", () => document.body.classList.remove("in-frame"));
+    const ro = new ResizeObserver(fit); ro.observe(host);
+    addEventListener("resize", fit);
+    fit(); setEntry("", false);
+    return () => { ro.disconnect(); removeEventListener("resize", fit); document.body.classList.remove("in-frame"); };
   }
 
   const head = (n, en, t, lead = "") => `<div class="w-sec__head" data-reveal><span class="w-sec__num">${n}</span><span class="w-sec__en">${en}</span><h2 class="w-sec__title">${t}</h2>${lead ? `<p class="w-sec__lead">${lead}</p>` : ""}</div>`;
@@ -447,25 +137,13 @@
 
     <section class="w-sec" data-chapter="交互原型">
       ${head("04", "PROTOTYPE", "从查澡位到洗浴结算")}
-      <div class="sh-demo" data-reveal>
-        <div class="sh-demo__device">
-          <div class="sh-phone">
-            <div class="sh-phone__screen" id="shApp" tabindex="-1" role="group" aria-labelledby="shScreenName">
-              <img class="sh-phone__image" width="832" height="1748" loading="lazy" decoding="async" alt="首页界面">
-              <div class="sh-phone__controls"></div>
-            </div>
-          </div>
-        </div>
-        <div class="sh-demo__side">
-          <nav class="sh-demo__tabs" aria-label="原型导航">${PROTOTYPE_TABS.map(([label, key]) => `<button type="button" data-sh-action="tab:${key}">${label}</button>`).join("")}</nav>
-          <div class="sh-demo__content">
-            <div class="sh-demo__heading"><h4 id="shScreenName" tabindex="-1">首页</h4><button type="button" class="sh-demo__back" data-sh-action="back" hidden>← 返回</button></div>
-            <p class="sh-demo__help" id="shScreenHelp"></p>
-            <div id="shScreenBoard"></div>
-            <p class="sh-demo__status" id="shScreenStatus" role="status"></p>
-            <div class="sh-demo__actions" id="shScreenActions"></div>
-          </div>
-          <p class="sh-demo__note">手机界面和面板均可操作，使用演示数据。</p>
+      <p class="w-sec__lead" data-reveal style="margin:-8px 0 22px">这是用代码重建的高保真原型，可以像真 App 一样操作：拖动水温表盘、开阀计时、结束后结算与捐款。数据为演示数据。</p>
+      <div class="sh-demo2" data-reveal>
+        <div class="sh-demo2__phone"><div class="sh-demo2__screen"><iframe title="Shower enjoyment 交互原型" loading="lazy" sandbox="allow-scripts allow-forms" width="390" height="844"></iframe></div></div>
+        <div class="sh-demo2__try" role="group" aria-label="快速体验入口">
+          <span class="sh-demo2__k">TRY · 试试这些</span>
+          ${TRIES.map(([entry, name, tip], i) => `<button type="button" data-entry="${entry}" title="${tip}"><b>0${i + 1}</b>${name}<small>${tip}</small></button>`).join("")}
+          <a class="sh-demo2__open" target="_blank" rel="noopener">↗ 新窗口打开</a>
         </div>
       </div>
     </section>

@@ -206,11 +206,10 @@
   .sh-table div:not(:first-child) { padding: 12px; gap: 8px; }
   .sh-table [data-column]::before { content: attr(data-column); display: block; color: var(--w-accent2); font-size: 10px; }
   .sh-freq { flex-wrap: wrap; }
-  .sh-demo { display: flex; flex-direction: column-reverse; border-radius: 16px; }
-  .sh-demo__side { padding: 14px; }
-  .sh-demo__device { border-radius: 0 0 15px 15px; }
-  .sh-phone { width: min(100%, 235px); }
-  .sh-demo__actions button { min-height: 44px; }
+  .sh-demo2 { padding: 14px 10px; border-radius: 16px; }
+  .sh-demo2__phone { padding: 6px; border-radius: 40px; }
+  .sh-demo2__screen { border-radius: 34px; }
+  .sh-demo2__try button { min-height: 44px; }
   .sh-mist, .sh-mist__hint, .sh-mist__show { display: none; }
   .w-fig__frame img[data-mobile-image] { width: 100%; height: auto; }
   img[data-mobile-image="waiting"], img[data-mobile-image="loading"] { color: transparent; }
@@ -218,7 +217,6 @@
   .mobile-image-box { position: relative; }
   .mobile-image-box[data-media-state="loading"]::after, .mobile-image-box[data-media-state="error"]::after { content: "图片加载中…"; position: absolute; z-index: 1; top: 50%; left: 50%; max-width: 85%; transform: translate(-50%, -50%); padding: 6px 9px; background: var(--w-bg, var(--paper)); color: var(--w-ink2, var(--ink-2)); border-radius: 5px; font-size: 11px; white-space: nowrap; pointer-events: none; }
   .mobile-image-box[data-media-state="error"]::after { content: "图片加载失败"; }
-  .sh-phone__screen[data-media-state="loading"] .sh-phone__controls { pointer-events: none; }
 }
 
 @keyframes chShakePortrait {

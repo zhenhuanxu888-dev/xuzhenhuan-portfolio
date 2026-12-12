@@ -26,5 +26,6 @@
 - `js/work.js`：作品"频道"框架 + 通用组件（原型播放器、前后对比、看大图、章节导航）
 - `js/works/*.js`：每个作品一个文件，用 `App.registerWork(id, {...})` 注册；尚未注册的作品点开会提示"制作中"
 - `css/work.css`：频道样式与各作品主题（`data-theme`）
-- `prototypes/`：可交互原型（zmind / tianyan-onboarding / tianyan-team / xinghe），`entry.js` 支持 `?entry=` 直达某个场景
-- 原型来源：ZMind ← `狂标驾校UI/ZMind 标注端设计交接包/交互原型.html`；蓝耘三个 ← 旧网站仓库 `prototypes/`（已去掉对旧站光标文件的引用）
+- `prototypes/`：可交互原型（zmind / tianyan-onboarding / tianyan-team / xinghe / shower），`entry.js` 支持 `?entry=` 直达某个场景
+- 原型来源：ZMind ← `狂标驾校UI/交互原型.html`（11/25 最新版）；ZMind 改版前后对比的"改版后"图 ← `狂标驾校UI/v2/*-高.png`；蓝耘三个 ← 旧网站仓库 `prototypes/`（已去掉对旧站光标文件的引用）
+- Shower（05）原型 `prototypes/shower.html`：按高保真稿用 HTML/CSS/JS 重建的手机 App，单文件、无依赖；`?entry=wash|session|seats|peak|bill|mine` 可直达场景。演示中 1 秒 = 1 分钟。旧的截图热区版代码备份在 `../website-backup/`

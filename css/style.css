@@ -186,6 +186,8 @@ body:not(.is-loading) .device { transform: none; opacity: 1; }
 }
 .screen__scroll {
   position: absolute; inset: 0;
+  /* 自成层叠上下文：把 3D 轮播卡片的 z-index（最高 100）关在里面，避免压到作品详情页 .wv 之上 */
+  z-index: 1;
   overflow-y: auto; overflow-x: hidden;
   scroll-behavior: smooth;
   scrollbar-width: none;
@@ -532,6 +534,8 @@ html[data-mode="night"] .bird-marker span { background: rgba(0,0,0,.5); }
   transition: opacity .25s, transform .35s var(--ease);
 }
 .peek.is-on { opacity: 1; transform: none; }
+/* 作品详情打开后，预览卡一律不显示，避免悬浮遮挡 */
+body.is-work-open .peek { display: none; }
 .peek::before, .peek::after { content: ""; position: absolute; width: 12px; height: 12px; border: 1.5px solid var(--pink); }
 .peek::before { left: -6px; top: -6px; border-right: 0; border-bottom: 0; }
 .peek::after { right: -6px; bottom: -6px; border-left: 0; border-top: 0; }

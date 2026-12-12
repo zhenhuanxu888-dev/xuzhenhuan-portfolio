@@ -49,9 +49,13 @@
       peek.classList.add("is-on");
       App.lcd.say(`PREVIEW · ${c.dataset.work} · ${w.name}`, 1600);
     });
-    c.addEventListener("mouseleave", () => peek.classList.remove("is-on"));
+    c.addEventListener("mouseleave", hidePeek);
+    // 点击后会切到作品详情，鼠标不一定触发 mouseleave，主动收起预览卡
+    c.addEventListener("click", hidePeek);
   });
-  $("#screenScroll").addEventListener("scroll", () => peek.classList.remove("is-on"), { passive: true });
+  function hidePeek() { peek.classList.remove("is-on"); }
+  App.hidePeek = hidePeek;
+  $("#screenScroll").addEventListener("scroll", hidePeek, { passive: true });
 
   App.startLoader();
 })();
